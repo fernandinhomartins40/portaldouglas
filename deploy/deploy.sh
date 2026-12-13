@@ -208,7 +208,7 @@ PORTA_API="${PD_PORTA_API:-$(ler_env PD_PORTA_API)}"
 PORTA_API2="${PD_PORTA_API2:-$(ler_env PD_PORTA_API2)}"
 for p in "$PORTA_PORTAL" "$PORTA_API" "$PORTA_API2"; do
   [[ "$p" =~ ^[0-9]{4,5}$ ]] || fail "porta local inválida: $p"
-  if ss -ltnH "sport = :$p" 2>/dev/null | grep -q .; then
+  if ss -ltnH "sport = :$p" 2>/dev/null | grep . >/dev/null; then
     dono="$(docker ps --filter "publish=$p" --format '{{.Label "com.docker.compose.project"}}' | head -n 1)"
     [[ "$dono" == portaldouglas ]] || fail "a porta 127.0.0.1:$p já está em uso por ${dono:-um processo fora do Docker}. Troque PD_PORTA_* no .env e rode o setup-host.sh."
   fi

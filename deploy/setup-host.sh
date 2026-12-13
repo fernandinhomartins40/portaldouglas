@@ -95,7 +95,7 @@ chmod 755 "$MIDIA"
 # ---------------------------------------------------------------------------
 # 3. DNS e conflitos
 # ---------------------------------------------------------------------------
-resolve_para_vps() { getent ahostsv4 "$1" 2>/dev/null | awk '{print $1}' | sort -u | grep -qx "$VPS_IP"; }
+resolve_para_vps() { getent ahostsv4 "$1" 2>/dev/null | awk '{print $1}' | sort -u | grep -x "$VPS_IP" >/dev/null; }
 APEX_OK=0; WWW_OK=0
 if resolve_para_vps "$DOMINIO"; then APEX_OK=1; else aviso "$DOMINIO NÃO resolve para $VPS_IP (DNS)."; fi
 if resolve_para_vps "$DOMINIO_WWW"; then WWW_OK=1; else log "$DOMINIO_WWW não resolve para $VPS_IP: o 301 do www fica de fora por enquanto."; fi
