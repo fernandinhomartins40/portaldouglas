@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Portal Douglas — home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EEF0F3}
+a{color:#1B1E23;text-decoration:none}a:hover{color:#0D45C9}
+a:focus-visible,button:focus-visible{outline:3px solid #0D45C9;outline-offset:2px}
+.hl{font-family:Archivo,sans-serif;font-style:italic;font-weight:850;font-stretch:108%;letter-spacing:-0.01em}
+.sum{font-family:Literata,serif;color:#454B55;line-height:1.55}
+.pic{background:#D5D9DF;color:#545B66;display:flex;align-items:center;justify-content:center;font-size:13px}
+</style>
+</helmet>
+<div style="font-family:Archivo,sans-serif;color:#1B1E23;min-height:100%">
+
+<div style="background:#0A3399;color:#E6E8EC;font-size:13px">
+  <div style="max-width:1280px;margin:0 auto;padding:8px 24px;display:flex;flex-wrap:wrap;gap:20px;align-items:center">
+    <span>Domingo, 13 de dezembro de 2026</span>
+    <span>Palmital agora: 24° com pancadas à tarde</span>
+    <span style="flex-grow:1"></span>
+    <a href="#app" style="color:#FFFFFF">Baixar o app</a>
+    <a href="#anuncie" style="color:#FFFFFF">Anuncie</a>
+    <a href="#entrar" style="color:#FFFFFF">Entrar</a>
+  </div>
+</div>
+
+<header style="background:#0D45C9">
+  <div style="max-width:1280px;margin:0 auto;padding:18px 24px 0;display:flex;flex-wrap:wrap;gap:24px;align-items:center">
+    <a href="#inicio" aria-label="Portal Douglas Souza, início"><img src="/_blob/d633bb3bf638765a3a2870a5e04b856a" alt="Portal Douglas Souza" style="width:268px;height:60px;display:block"></a>
+    <nav aria-label="Escolha sua cidade" style="display:flex;flex-wrap:wrap;gap:8px;flex:1 1 480px">
+      <sc-for list="{{cities}}" as="c" hint-placeholder-count="7">
+        <button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="cursor:pointer; {{c.style}}">{{c.name}}</button>
+      </sc-for>
+    </nav>
+    <div style="display:flex;gap:10px">
+      <button aria-label="Buscar" style="width:44px;height:44px;border-radius:22px;border:none;background:#FFFFFF;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B1E23" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg></button>
+      <a href="#envie" style="height:44px;padding:0 18px;border-radius:22px;background:#FFFFFF;color:#0D45C9;display:flex;align-items:center;font-weight:700;font-size:15px">Envie sua notícia</a>
+    </div>
+  </div>
+  <nav aria-label="Editorias" style="max-width:1280px;margin:0 auto;padding:14px 24px 0;display:flex;flex-wrap:wrap;gap:4px 26px;font-size:15px;font-weight:600">
+    <a href="#plantao" style="padding-bottom:12px;border-bottom:3px solid #FFFFFF;color:#FFFFFF">Plantão Policial</a>
+    <a href="#cidades" style="padding-bottom:12px;color:#FFFFFF">Cidades</a>
+    <a href="#politica" style="padding-bottom:12px;color:#FFFFFF">Política</a>
+    <a href="#saude" style="padding-bottom:12px;color:#FFFFFF">Saúde</a>
+    <a href="#rodovias" style="padding-bottom:12px;color:#FFFFFF">Rodovias</a>
+    <a href="#esporte" style="padding-bottom:12px;color:#FFFFFF">Esporte e eventos</a>
+    <a href="#falecimentos" style="padding-bottom:12px;color:#FFFFFF">Falecimentos</a>
+    <a href="#empregos" style="padding-bottom:12px;color:#FFFFFF">Empregos</a>
+    <a href="#concursos" style="padding-bottom:12px;color:#FFFFFF">Concursos</a>
+    <a href="#classificados" style="padding-bottom:12px;color:#FFFFFF">Classificados</a>
+  </nav>
+</header>
+
+<div style="background:#C4001A;color:#FFFFFF">
+  <a href="#materia" style="max-width:1280px;margin:0 auto;padding:12px 24px;display:flex;gap:16px;align-items:center;color:#FFFFFF">
+    <span style="background:#FFFFFF;color:#C4001A;font-weight:800;font-size:13px;padding:4px 10px;border-radius:4px">Plantão 10:21</span>
+    <span style="font-weight:700;font-size:17px">Morador de Palmital está desaparecido; família pede ajuda para encontrá-lo</span>
+  </a>
+</div>
+
+<main style="max-width:1280px;margin:0 auto;padding:28px 24px 48px;display:flex;flex-direction:column;gap:40px">
+
+  <div style="display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start">
+
+    <section aria-labelledby="linha" style="flex:1 1 300px;max-width:340px;background:#FFFFFF;border-radius:6px;padding:22px 22px 10px">
+      <h2 id="linha" class="hl" style="margin:0 0 4px;font-size:26px">Linha do dia</h2>
+      <p style="margin:0 0 18px;font-size:13px;color:#545B66">{{cityLine}}</p>
+      <ol style="list-style:none;margin:0;padding:0">
+        <sc-for list="{{timeline}}" as="t" hint-placeholder-count="8">
+          <li style="display:grid;grid-template-columns:52px 14px minmax(0,1fr);column-gap:10px">
+            <span style="font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;padding-top:1px">{{t.h}}</span>
+            <span style="display:flex;flex-direction:column;align-items:center"><span style="display:block; {{t.dot}}"></span><span style="flex-grow:1;width:2px;background:#D5D9DF"></span></span>
+            <a href="#materia" style="padding-bottom:16px;font-size:15px;line-height:1.35;font-weight:600"><span style="display:inline; {{t.tagStyle}}">{{t.tag}}</span><br>{{t.title}}</a>
+          </li>
+        </sc-for>
+      </ol>
+    </section>
+
+    <section aria-label="Destaques" style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:24px">
+      <article style="background:#FFFFFF;border-radius:6px;overflow:hidden">
+        <div data-picture-slot class="pic" style="width:100%;aspect-ratio:16 / 8">Foto da manchete</div>
+        <div style="padding:22px 26px 26px">
+          <p style="margin:0 0 8px;font-size:14px;font-weight:700;color:#C4001A">Paraná · Rodovias</p>
+          <h1 class="hl" style="margin:0 0 12px;font-size:34px;line-height:1.08"><a href="#materia">Colisão frontal deixa quatro mortos e adolescente gravemente ferido no Paraná</a></h1>
+          <p class="sum" style="margin:0;font-size:18px;max-width:62ch">Equipes de resgate trabalharam por mais de duas horas no local. Veja o que se sabe até agora e como fica o trânsito na região.</p>
+        </div>
+      </article>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px">
+        <article style="background:#FFFFFF;border-radius:6px;overflow:hidden">
+          <div data-picture-slot class="pic" style="width:100%;aspect-ratio:16 / 9">Foto</div>
+          <div style="padding:16px 18px 20px">
+            <p style="margin:0 0 6px;font-size:13px;font-weight:700;color:#C4001A">Laranjal</p>
+            <h3 class="hl" style="margin:0;font-size:22px;line-height:1.15"><a href="#materia">Mulher perde R$ 70 mil em golpe do falso advogado</a></h3>
+          </div>
+        </article>
+        <article style="background:#FFFFFF;border-radius:6px;overflow:hidden">
+          <div data-picture-slot class="pic" style="width:100%;aspect-ratio:16 / 9">Foto</div>
+          <div style="padding:16px 18px 20px">
+            <p style="margin:0 0 6px;font-size:13px;font-weight:700;color:#545B66">Marquinho · Política</p>
+            <h3 class="hl" style="margin:0;font-size:22px;line-height:1.15"><a href="#materia">Prefeitura autoriza reforma do ginásio municipal com R$ 341 mil</a></h3>
+          </div>
+        </article>
+      </div>
+      <aside aria-label="Alerta" style="background:#0D45C9;color:#FFFFFF;border-radius:6px;padding:20px 24px;display:flex;flex-wrap:wrap;gap:16px;align-items:center">
+        <div style="flex:1 1 360px">
+          <h2 class="hl" style="margin:0 0 6px;font-size:22px">Golpes na região: todo dia alguém perde dinheiro</h2>
+          <p style="margin:0;font-size:15px;color:#C9CDD4">Falso advogado, Pix errado, falso parente. Veja os golpes que mais aparecem aqui e como se proteger.</p>
+        </div>
+        <a href="#golpes" style="height:44px;padding:0 18px;border-radius:22px;background:#FFFFFF;color:#1B1E23;display:flex;align-items:center;font-weight:700">Ver o guia contra golpes</a>
+      </aside>
+    </section>
+
+    <aside style="flex:1 1 280px;max-width:320px;display:flex;flex-direction:column;gap:20px">
+      <section aria-labelledby="fal" style="background:#FFFFFF;border-radius:6px;padding:20px">
+        <h2 id="fal" class="hl" style="margin:0 0 12px;font-size:20px">Falecimentos</h2>
+        <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;font-size:14px">
+          <li><a href="#obito" style="font-weight:700">[Nome], 62 anos</a><br><span style="color:#545B66">Palmital · velório na Capela Municipal até 16h</span></li>
+          <li><a href="#obito" style="font-weight:700">[Nome], 92 anos</a><br><span style="color:#545B66">Palmital · sepultamento às 10h</span></li>
+        </ul>
+        <a href="#falecimentos" style="display:block;margin-top:14px;font-size:14px;font-weight:700;color:#0D45C9">Deixar uma mensagem à família</a>
+        <p style="margin:14px 0 0;padding-top:12px;border-top:1px solid #E3E6EA;font-size:12px;color:#545B66">Oferecido por [Funerária patrocinadora]</p>
+      </section>
+      <div style="background:#FFF3D6;border-radius:6px;padding:12px">
+        <p style="margin:0 0 8px;font-size:12px;color:#7A4B00;font-weight:700">Publicidade</p>
+        <div data-picture-slot class="pic" style="width:100%;aspect-ratio:300 / 250;background:#F2E2BC;color:#7A4B00">Banner 300×250</div>
+      </div>
+      <section aria-labelledby="util" style="background:#FFFFFF;border-radius:6px;padding:20px;font-size:14px">
+        <h2 id="util" class="hl" style="margin:0 0 12px;font-size:20px">Serviços de hoje</h2>
+        <dl style="margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 14px">
+          <dt style="color:#545B66">Farmácia de plantão</dt><dd style="margin:0;font-weight:700">[Farmácia] · Centro</dd>
+          <dt style="color:#545B66">Mega-Sena</dt><dd style="margin:0;font-weight:700">[resultado do sorteio]</dd>
+          <dt style="color:#545B66">Vagas abertas</dt><dd style="margin:0;font-weight:700">[nº] na região</dd>
+        </dl>
+      </section>
+    </aside>
+  </div>
+
+  <div style="background:#FFF3D6;border-radius:6px;padding:12px">
+    <p style="margin:0 0 8px;font-size:12px;color:#7A4B00;font-weight:700">Publicidade</p>
+    <div data-picture-slot class="pic" style="width:100%;aspect-ratio:1208 / 190;background:#F2E2BC;color:#7A4B00">Faixa larga · campanhas de prefeituras e institucionais, depois das notícias e nunca antes delas</div>
+  </div>
+
+  <section aria-labelledby="porcidade" style="display:flex;flex-direction:column;gap:16px">
+    <h2 id="porcidade" class="hl" style="margin:0;font-size:30px">Por cidade</h2>
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px">
+      <sc-for list="{{blocks}}" as="b" hint-placeholder-count="3">
+        <div style="background:#FFFFFF;border-radius:6px;padding:20px;border-top:4px solid #0D45C9">
+          <h3 style="margin:0 0 12px;font-size:19px;font-weight:800">{{b.city}}</h3>
+          <ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px;font-size:15px;line-height:1.35;font-weight:600">
+            <sc-for list="{{b.items}}" as="i" hint-placeholder-count="3"><li><a href="#materia">{{i}}</a></li></sc-for>
+          </ul>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <section aria-labelledby="ofertas" style="background:#FFF3D6;border-radius:6px;padding:24px;display:flex;flex-direction:column;gap:16px">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;justify-content:space-between">
+      <h2 id="ofertas" class="hl" style="margin:0;font-size:26px;color:#3D2600">Ofertas do comércio local</h2>
+      <p style="margin:0;font-size:13px;color:#7A4B00;font-weight:700">Informação publicitária</p>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px">
+      <sc-for list="{{offers}}" as="o" hint-placeholder-count="4">
+        <a href="#oferta" style="background:#FFFFFF;border-radius:6px;padding:16px;display:flex;flex-direction:column;gap:6px;color:#1B1E23">
+          <span style="font-weight:800">{{o.shop}}</span>
+          <span style="font-size:14px;color:#545B66">{{o.what}}</span>
+        </a>
+      </sc-for>
+    </div>
+  </section>
+
+  <section id="app" aria-labelledby="appcta" style="background:#FFFFFF;border-radius:6px;padding:28px;display:flex;flex-wrap:wrap;gap:28px;align-items:center">
+    <div style="flex:1 1 420px">
+      <h2 id="appcta" class="hl" style="margin:0 0 8px;font-size:30px">Saiba primeiro o que acontece na sua cidade</h2>
+      <p class="sum" style="margin:0;font-size:17px;max-width:56ch">No app você escolhe as cidades e os assuntos e recebe o aviso na hora. Também participa dos sorteios do comércio e manda foto ou vídeo direto para a redação.</p>
+    </div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap">
+      <a href="#android" style="height:48px;padding:0 20px;border-radius:24px;background:#0D45C9;color:#FFFFFF;display:flex;align-items:center;font-weight:700">Baixar para Android</a>
+      <a href="#ios" style="height:48px;padding:0 20px;border-radius:24px;background:#0D45C9;color:#FFFFFF;display:flex;align-items:center;font-weight:700">Baixar para iPhone</a>
+    </div>
+  </section>
+
+  <section id="concursos" aria-labelledby="conc" style="display:flex;flex-wrap:wrap;gap:20px;align-items:center;border:2px solid #0D45C9;border-radius:6px;padding:22px 26px">
+    <h2 id="conc" class="hl" style="margin:0;font-size:24px;flex:1 1 320px">Concursos abertos no Paraná</h2>
+    <p style="margin:0;font-size:15px;color:#454B55;flex:2 1 400px">Editais da região com prazos e salários. Estude com simulados gratuitos em parceria com o Fuse Aprova.</p>
+    <a href="#aprova" style="font-weight:700;color:#0D45C9">Ver concursos</a>
+  </section>
+</main>
+
+<footer style="background:#0D45C9;color:#C9CDD4;font-size:14px">
+  <div style="max-width:1280px;margin:0 auto;padding:32px 24px;display:flex;flex-wrap:wrap;gap:32px;justify-content:space-between">
+    <p style="margin:0;max-width:52ch">Portal Douglas Souza. Notícias de Palmital, Laranjal, Pitanga, Guarapuava e região, desde [ano].</p>
+    <nav aria-label="Rodapé" style="display:flex;flex-wrap:wrap;gap:20px">
+      <a href="#anuncie" style="color:#FFFFFF">Anuncie</a><a href="#expediente" style="color:#FFFFFF">Expediente</a><a href="#privacidade" style="color:#FFFFFF">Privacidade</a><a href="#whatsapp" style="color:#FFFFFF">WhatsApp da redação</a>
+    </nav>
+  </div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2700}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const names = ['Toda a região','Palmital','Laranjal','Pitanga','Guarapuava','Santa Maria do Oeste','Mais cidades'];
+    const sel = (this.state && this.state.city) || 'Toda a região';
+    const cities = names.map((n) => ({
+      name: n, on: n === sel ? 'true' : 'false',
+      pick: () => this.setState({ city: n }),
+      style: 'height:40px;padding:0 14px;border-radius:20px;font:600 14px Archivo,sans-serif;cursor:pointer;' + (n === sel ? 'background:#FFFFFF;color:#0D45C9;border:1px solid #FFFFFF' : 'background:#0D45C9;color:#FFFFFF;border:1px solid #6F8FE0')
+    }));
+    const red = 'width:12px;height:12px;border-radius:6px;background:#C4001A;margin-top:4px';
+    const grey = 'width:12px;height:12px;border-radius:6px;background:#FFFFFF;border:2px solid #8A919C;box-sizing:border-box;margin-top:4px';
+    const tagR = 'font-size:12px;font-weight:700;color:#C4001A';
+    const tagG = 'font-size:12px;font-weight:700;color:#545B66';
+    const raw = [
+      ['10:21', 1, 'Palmital', 'Morador está desaparecido; família pede ajuda'],
+      ['10:10', 1, 'Marquinho', 'Adolescente é agredida durante festa de formatura'],
+      ['08:39', 1, 'Palmital', 'Som alto termina com apreensão de equipamento'],
+      ['Ontem 18:34', 0, 'Falecimento', 'Palmital se despede de [Nome], aos 62 anos'],
+      ['Ontem 15:17', 0, 'Região', 'Alerta: até quando a população vai cair em golpes?'],
+      ['Ontem 12:52', 1, 'Palmital', 'Delegado fala sobre a briga de mulheres; PC investiga'],
+      ['Ontem 06:30', 0, 'Nova Tebas', 'Carreta carregada tomba na rodovia']
+    ];
+    const timeline = raw.map(([h, hot, tag, title]) => ({ h, title, tag, dot: hot ? red : grey, tagStyle: hot ? tagR : tagG }));
+    return {
+      cities,
+      cityLine: sel === 'Toda a região' ? 'Tudo o que saiu hoje na região, do mais novo ao mais antigo' : 'Só o que saiu hoje em ' + sel,
+      timeline,
+      blocks: [
+        { city: 'Palmital', items: ['Cidade recebe novo veículo para reforçar a Saúde', 'Vendedor ambulante é abordado após denúncia em supermercado', 'Mulher cai em golpe do falso advogado e tem conta acessada'] },
+        { city: 'Laranjal', items: ['Prefeito inaugura o segundo campinho sintético', 'Adriano é reeleito presidente da Câmara de Vereadores', '10º Encontro de Cowboys na Arena FG promete dois dias de festa'] },
+        { city: 'Santa Maria do Oeste', items: ['Bebê nasce dentro de ambulância durante transferência', 'Jovem é esfaqueado no centro da cidade', 'Polícia Ambiental flagra desmatamento em área protegida'] }
+      ],
+      offers: [
+        { shop: 'Farma & Farma', what: 'Ofertas de Natal em Palmital' },
+        { shop: 'Metais Covalchuk', what: 'Nova tabela de preços de recicláveis' },
+        { shop: 'Natal Premiado ACIP', what: 'Compre no comércio e concorra' },
+        { shop: '[Seu negócio aqui]', what: 'Anuncie a partir de R$ [valor] por semana' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

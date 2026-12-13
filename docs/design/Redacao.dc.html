@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Painel da redação</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EEF0F3}
+a{color:#1B1E23;text-decoration:none}a:hover{color:#0D45C9}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #0D45C9;outline-offset:2px}
+.card{background:#FFFFFF;border-radius:8px;padding:20px}
+.lbl{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700}
+.fld{border:1px solid #D5D9DF;border-radius:6px;padding:10px;font:400 15px Archivo,sans-serif;color:#1B1E23}
+.pic{background:#D5D9DF;color:#545B66;display:flex;align-items:center;justify-content:center;font-size:12px}
+</style>
+</helmet>
+<div style="font-family:Archivo,sans-serif;color:#1B1E23;display:flex;flex-wrap:wrap;min-height:100%">
+  <nav aria-label="Menu da redação" style="flex:1 1 220px;max-width:240px;background:#0D45C9;color:#FFFFFF;padding:20px 14px;display:flex;flex-direction:column;gap:2px;font-size:15px;box-sizing:border-box">
+    <img src="/_blob/d633bb3bf638765a3a2870a5e04b856a" alt="Portal Douglas Souza" style="width:196px;height:44px;margin-bottom:8px;border-radius:4px">
+    <p style="margin:0 0 14px;font-size:13px;color:#C9CDD4">Redação</p>
+    <a href="#nova" style="color:#FFFFFF;background:#C4001A;padding:11px 12px;border-radius:6px;font-weight:700">Nova matéria</a>
+    <a href="#materias" style="color:#E6E8EC;padding:11px 12px">Matérias</a>
+    <a href="#envios" style="color:#E6E8EC;padding:11px 12px">Envios dos leitores <span style="background:#C4001A;color:#FFFFFF;border-radius:10px;padding:1px 7px;font-size:12px;font-weight:700">6</span></a>
+    <a href="#assessorias" style="color:#E6E8EC;padding:11px 12px">Envios das prefeituras <span style="background:#C4001A;color:#FFFFFF;border-radius:10px;padding:1px 7px;font-size:12px;font-weight:700">3</span></a>
+    <a href="#falecimentos" style="color:#E6E8EC;padding:11px 12px">Falecimentos</a>
+    <a href="#comentarios" style="color:#E6E8EC;padding:11px 12px">Comentários</a>
+    <a href="#grupos" style="color:#E6E8EC;padding:11px 12px">Grupos de WhatsApp</a>
+    <a href="#estudio" style="color:#E6E8EC;padding:11px 12px">Estúdio</a>
+    <a href="#anunciantes" style="color:#E6E8EC;padding:11px 12px">Anunciantes e campanhas</a>
+    <a href="#ajustes" style="color:#E6E8EC;padding:11px 12px">Ajustes</a>
+  </nav>
+
+  <main style="flex:999 1 560px;min-width:0;padding:24px 28px 40px;display:flex;flex-direction:column;gap:20px;box-sizing:border-box">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+      <h1 style="margin:0;font-size:28px;font-weight:800">Nova matéria</h1>
+      <p style="margin:0;font-size:14px;color:#545B66">Hoje: 3 publicadas · 41 mil leituras · 12 grupos avisados</p>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+      <section aria-labelledby="entrada" class="card" style="flex:1 1 300px;display:flex;flex-direction:column;gap:14px">
+        <h2 id="entrada" style="margin:0;font-size:17px;font-weight:800">1. O que aconteceu</h2>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">
+          <div data-picture-slot class="pic" style="aspect-ratio:1 / 1;border-radius:6px">Foto 1</div>
+          <div data-picture-slot class="pic" style="aspect-ratio:1 / 1;border-radius:6px">Foto 2</div>
+          <button style="aspect-ratio:1 / 1;border-radius:6px;border:2px dashed #8A919C;background:#FFFFFF;font:600 13px Archivo,sans-serif;color:#454B55;cursor:pointer">Adicionar foto ou vídeo</button>
+        </div>
+        <label class="lbl">Escreva do seu jeito, ou cole a mensagem que recebeu
+          <textarea class="fld" rows="8" style="resize:vertical;line-height:1.45">sabado a noite o fulano saiu de casa no bairro sao francisco e nao voltou, familia pede ajuda, tava de camiseta azul, quem souber ligar 190 ou falar com a irma [telefone]</textarea>
+        </label>
+        <button style="height:46px;border-radius:23px;border:1px solid #0D45C9;background:#FFFFFF;font:700 14px Archivo,sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1B1E23" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0014 0M12 18v3"></path></svg>Ditar por áudio</button>
+        <button style="height:48px;border-radius:24px;border:none;background:#0D45C9;color:#FFFFFF;font:800 15px Archivo,sans-serif;cursor:pointer">Montar a matéria com IA</button>
+        <p style="margin:0;font-size:12px;color:#545B66">A IA escreve título, texto, cidade e editoria. Nada é publicado sem você revisar.</p>
+      </section>
+
+      <section aria-labelledby="revisar" class="card" style="flex:2 1 440px;min-width:0;display:flex;flex-direction:column;gap:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+          <h2 id="revisar" style="margin:0;font-size:17px;font-weight:800">2. Revise</h2>
+          <button style="height:36px;padding:0 14px;border-radius:18px;border:1px solid #D5D9DF;background:#FFFFFF;font:600 13px Archivo,sans-serif;cursor:pointer">Escrever de novo</button>
+        </div>
+        <label class="lbl">Título
+          <input class="fld" value="Morador de Palmital está desaparecido; família pede ajuda para encontrá-lo" style="font-weight:700;font-size:17px">
+        </label>
+        <label class="lbl">Resumo
+          <input class="fld" value="Ele saiu de casa no bairro São Francisco na noite de sábado e não voltou.">
+        </label>
+        <label class="lbl">Texto
+          <textarea class="fld" rows="7" style="font-family:Literata,serif;line-height:1.6;resize:vertical">A família de [nome], morador do bairro São Francisco, em Palmital, procura notícias dele desde a noite de sábado (12), quando saiu de casa e não voltou.
+
+Segundo a família, ele vestia camiseta azul. Quem tiver qualquer informação pode ligar para o 190 ou falar com a irmã pelo telefone [telefone].</textarea>
+        </label>
+        <div style="display:flex;flex-wrap:wrap;gap:12px">
+          <label class="lbl" style="flex:1 1 160px">Cidade<input class="fld" value="Palmital"></label>
+          <label class="lbl" style="flex:1 1 160px">Editoria<input class="fld" value="Plantão Policial"></label>
+          <label class="lbl" style="flex:1 1 160px">Tags<input class="fld" value="desaparecido, São Francisco"></label>
+        </div>
+        <p style="margin:0;font-size:13px;color:#7A4B00;background:#FFF3D6;border-radius:6px;padding:10px 12px">A IA tirou o telefone pessoal do texto público e deixou no campo de contato da redação. Confira antes de publicar.</p>
+      </section>
+
+      <aside aria-labelledby="publicar" class="card" style="flex:1 1 280px;display:flex;flex-direction:column;gap:14px">
+        <h2 id="publicar" style="margin:0;font-size:17px;font-weight:800">3. Publicar e avisar</h2>
+        <fieldset style="border:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:14px">
+          <legend style="font-weight:700;margin-bottom:8px">Onde vai sair</legend>
+          <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" checked><span><b>Portal</b> · portaldouglas.com</span></label>
+          <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" checked><span><b>Aviso no app</b> · quem segue Palmital e Plantão</span></label>
+          <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" checked><span><b>Grupos de WhatsApp</b> · 40 grupos, aos poucos</span></label>
+          <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" checked><span><b>Facebook e Instagram</b> · com a arte do Estúdio</span></label>
+          <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" checked><span><b>Blogger</b> · resumo com link em portaldouglas.com.br</span></label>
+          <label style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox"><span><b>Marcar como Plantão</b> · faixa vermelha no topo do portal</span></label>
+        </fieldset>
+        <button style="height:50px;border-radius:25px;border:none;background:#0D45C9;color:#FFFFFF;font:800 16px Archivo,sans-serif;cursor:pointer">Publicar agora</button>
+        <button style="height:44px;border-radius:22px;border:1px solid #D5D9DF;background:#FFFFFF;font:700 14px Archivo,sans-serif;cursor:pointer">Agendar</button>
+      </aside>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start">
+      <section aria-labelledby="estudio" class="card" style="flex:1 1 420px;display:flex;flex-direction:column;gap:12px">
+        <h2 id="estudio" style="margin:0;font-size:17px;font-weight:800">Estúdio desta matéria</h2>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+          <div style="display:flex;flex-direction:column;gap:6px;font-size:13px"><div data-picture-slot class="pic" style="aspect-ratio:1 / 1;border-radius:6px">Arte do feed</div><b>Pronta</b></div>
+          <div style="display:flex;flex-direction:column;gap:6px;font-size:13px"><div data-picture-slot class="pic" style="aspect-ratio:9 / 16;border-radius:6px;max-height:170px">Story</div><b>Pronta</b></div>
+          <div style="display:flex;flex-direction:column;gap:6px;font-size:13px"><div class="pic" style="aspect-ratio:9 / 16;border-radius:6px;max-height:170px">Vídeo narrado de 30 s</div><span style="color:#545B66">Gerando…</span></div>
+        </div>
+        <label class="lbl">Peça ao Estúdio
+          <input class="fld" value="Faça um vídeo vertical com as fotos e uma narração curta pedindo ajuda">
+        </label>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:13px">
+          <button aria-pressed="true" style="height:36px;padding:0 14px;border-radius:18px;border:1px solid #0D45C9;background:#0D45C9;color:#FFFFFF;font:600 13px Archivo,sans-serif">Claude</button>
+          <button aria-pressed="false" style="height:36px;padding:0 14px;border-radius:18px;border:1px solid #D5D9DF;background:#FFFFFF;font:600 13px Archivo,sans-serif">Codex</button>
+          <button style="height:36px;padding:0 16px;border-radius:18px;border:none;background:#0D45C9;color:#FFFFFF;font:700 13px Archivo,sans-serif;margin-left:auto">Enviar pedido</button>
+        </div>
+      </section>
+
+      <section aria-labelledby="grupos" class="card" style="flex:1 1 420px;display:flex;flex-direction:column;gap:12px">
+        <h2 id="grupos" style="margin:0;font-size:17px;font-weight:800">Grupos de WhatsApp · última matéria</h2>
+        <div style="height:10px;border-radius:5px;background:#E3E6EA;overflow:hidden"><div style="width:30%;height:100%;background:#1F7A3A"></div></div>
+        <p style="margin:0;font-size:14px;color:#454B55">Enviada a 12 de 40 grupos. Próximo envio em 2 min, para não ser bloqueado.</p>
+        <ul style="list-style:none;margin:0;padding:0;font-size:14px;display:flex;flex-direction:column;gap:8px">
+          <li style="display:flex;justify-content:space-between"><span>Palmital Notícias 1</span><b style="color:#1F7A3A">Enviada 10:24</b></li>
+          <li style="display:flex;justify-content:space-between"><span>Laranjal Informa</span><b style="color:#1F7A3A">Enviada 10:26</b></li>
+          <li style="display:flex;justify-content:space-between"><span>Pitanga e Região</span><span style="color:#545B66">Na fila</span></li>
+        </ul>
+        <a href="#grupos" style="font-weight:700;color:#C4001A;font-size:14px">Gerenciar grupos e números</a>
+      </section>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1150}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>App — início</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1B1E23;text-decoration:none}
+.hl{font-family:Archivo,sans-serif;font-style:italic;font-weight:850;font-stretch:108%}
+.pic{background:#D5D9DF;color:#545B66;display:flex;align-items:center;justify-content:center;font-size:12px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#EEF0F3;font-family:Archivo,sans-serif;color:#1B1E23;display:flex;flex-direction:column;overflow:hidden">
+
+  <header style="background:#FFFFFF;padding:14px 16px 12px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #D5D9DF">
+    <img src="/_blob/d633bb3bf638765a3a2870a5e04b856a" alt="Portal Douglas Souza" style="width:152px;height:34px">
+    <span style="flex-grow:1"></span>
+    <button style="height:36px;padding:0 12px;border-radius:18px;border:1px solid #D5D9DF;background:#FFFFFF;font:700 13px Archivo,sans-serif;display:flex;align-items:center;gap:6px">Palmital <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#1B1E23" stroke-width="3" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+    <button aria-label="Avisos" style="width:44px;height:44px;border-radius:22px;border:none;background:#EEF0F3;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1B1E23" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 1112 0c0 7 3 8 3 8H3s3-1 3-8"></path><path d="M10 20a2 2 0 004 0"></path></svg></button>
+  </header>
+
+  <div style="flex-grow:1;overflow:hidden;padding:14px 16px 0;display:flex;flex-direction:column;gap:14px">
+
+    <section aria-labelledby="resumo">
+      <h2 id="resumo" style="margin:0 0 8px;font-size:15px;font-weight:800">Resumo do dia em 1 minuto</h2>
+      <div style="display:flex;gap:10px">
+        <a href="#story" style="flex:0 0 92px;height:128px;border-radius:10px;background:#0D45C9;color:#FFFFFF;padding:10px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end;font-size:13px;font-weight:700;line-height:1.2;border:3px solid #C4001A">Plantão da manhã</a>
+        <a href="#story" style="flex:0 0 92px;height:128px;border-radius:10px;background:#545B66;color:#FFFFFF;padding:10px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end;font-size:13px;font-weight:700;line-height:1.2;border:3px solid #C4001A">Tempo e estradas</a>
+        <a href="#story" style="flex:0 0 92px;height:128px;border-radius:10px;background:#8A919C;color:#FFFFFF;padding:10px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end;font-size:13px;font-weight:700;line-height:1.2;border:3px solid #D5D9DF">Falecimentos</a>
+        <a href="#story" style="flex:0 0 92px;height:128px;border-radius:10px;background:#FFF3D6;color:#3D2600;padding:10px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:flex-end;font-size:13px;font-weight:700;line-height:1.2;border:3px solid #D5D9DF">Ofertas de hoje</a>
+      </div>
+    </section>
+
+    <a href="#materia" style="background:#C4001A;color:#FFFFFF;border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:4px">
+      <span style="font-size:12px;font-weight:800">Plantão · 10:21 · Palmital</span>
+      <span class="hl" style="font-size:20px;line-height:1.15">Morador está desaparecido; família pede ajuda para encontrá-lo</span>
+      <span style="font-size:13px;margin-top:4px;text-decoration:underline">Viu essa pessoa? Avise a redação</span>
+    </a>
+
+    <section aria-label="Últimas" style="display:flex;flex-direction:column;gap:10px">
+      <a href="#materia" style="background:#FFFFFF;border-radius:10px;padding:10px;display:flex;gap:12px;align-items:center">
+        <div data-picture-slot class="pic" style="width:88px;height:72px;border-radius:6px;flex:0 0 88px">Foto</div>
+        <span style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;font-weight:700;color:#C4001A">10:10 · Marquinho</span><span style="font-size:15px;font-weight:700;line-height:1.25">Adolescente é agredida durante festa de formatura</span></span>
+      </a>
+      <a href="#materia" style="background:#FFFFFF;border-radius:10px;padding:10px;display:flex;gap:12px;align-items:center">
+        <div data-picture-slot class="pic" style="width:88px;height:72px;border-radius:6px;flex:0 0 88px">Foto</div>
+        <span style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;font-weight:700;color:#C4001A">08:39 · Palmital</span><span style="font-size:15px;font-weight:700;line-height:1.25">Som alto termina com apreensão de equipamento</span></span>
+      </a>
+      <div style="background:#FFF3D6;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:6px">
+        <span style="font-size:11px;font-weight:700;color:#7A4B00">Patrocinado</span>
+        <span style="font-size:15px;font-weight:800;color:#3D2600">Sorteio de Natal: 3 cestas da [Supermercado parceiro]</span>
+        <span style="font-size:13px;color:#5C3A00">Só para quem usa o app. Toque para participar.</span>
+      </div>
+      <a href="#materia" style="background:#FFFFFF;border-radius:10px;padding:10px;display:flex;gap:12px;align-items:center">
+        <div data-picture-slot class="pic" style="width:88px;height:72px;border-radius:6px;flex:0 0 88px">Foto</div>
+        <span style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;font-weight:700;color:#545B66">Ontem · Palmital</span><span style="font-size:15px;font-weight:700;line-height:1.25">Cidade recebe novo veículo para a Saúde</span></span>
+      </a>
+    </section>
+  </div>
+
+  <nav aria-label="Navegação do app" style="background:#FFFFFF;border-top:1px solid #D5D9DF;height:76px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;font-size:11px;font-weight:700;text-align:center">
+    <a href="#inicio" style="display:flex;flex-direction:column;align-items:center;gap:4px;color:#0D45C9"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0D45C9" stroke-width="2" aria-hidden="true"><path d="M3 11l9-7 9 7v9H3z"></path></svg>Início</a>
+    <a href="#cidades" style="display:flex;flex-direction:column;align-items:center;gap:4px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B1E23" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6-7-12a7 7 0 0114 0c0 6-7 12-7 12z"></path><circle cx="12" cy="9" r="2.5"></circle></svg>Cidades</a>
+    <a href="#enviar" style="display:flex;flex-direction:column;align-items:center;gap:4px"><span style="width:48px;height:48px;border-radius:24px;background:#0D45C9;display:flex;align-items:center;justify-content:center;margin-top:-18px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg></span>Enviar</a>
+    <a href="#sorteios" style="display:flex;flex-direction:column;align-items:center;gap:4px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B1E23" stroke-width="2" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="1"></rect><path d="M3 12h18M12 8v13M12 8s-4-5-6-2 6 2 6 2zM12 8s4-5 6-2-6 2-6 2z"></path></svg>Sorteios</a>
+    <a href="#voce" style="display:flex;flex-direction:column;align-items:center;gap:4px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B1E23" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c1-4 4-6 8-6s7 2 8 6"></path></svg>Você</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

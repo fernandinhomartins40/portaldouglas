@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>App — falecimentos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#1B1E23;text-decoration:none}
+.pic{background:#D5D9DF;color:#545B66;display:flex;align-items:center;justify-content:center;font-size:12px}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#F4F5F7;font-family:Archivo,sans-serif;color:#1B1E23;display:flex;flex-direction:column;overflow:hidden">
+  <header style="background:#FFFFFF;padding:12px 8px 14px;border-bottom:1px solid #E3E6EA">
+    <div style="display:flex;align-items:center;gap:4px">
+      <button aria-label="Voltar" style="width:44px;height:44px;border:none;background:none;display:flex;align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B1E23" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+      <h1 style="margin:0;font-size:22px;font-weight:800">Falecimentos</h1>
+    </div>
+    <div style="display:flex;gap:8px;padding:8px 10px 0">
+      <button aria-pressed="true" style="height:36px;padding:0 14px;border-radius:18px;border:1px solid #0D45C9;background:#0D45C9;color:#FFFFFF;font:600 13px Archivo,sans-serif">Palmital</button>
+      <button aria-pressed="false" style="height:36px;padding:0 14px;border-radius:18px;border:1px solid #D5D9DF;background:#FFFFFF;font:600 13px Archivo,sans-serif">Toda a região</button>
+      <button style="height:36px;padding:0 14px;border-radius:18px;border:1px solid #D5D9DF;background:#FFFFFF;font:600 13px Archivo,sans-serif;display:flex;align-items:center;gap:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1B1E23" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 1112 0c0 7 3 8 3 8H3s3-1 3-8"></path></svg>Avisar</button>
+    </div>
+  </header>
+
+  <div style="flex-grow:1;overflow:hidden;padding:14px 16px;display:flex;flex-direction:column;gap:12px">
+    <article style="background:#FFFFFF;border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;gap:14px;align-items:center">
+        <div data-picture-slot class="pic" style="width:72px;height:72px;border-radius:36px;flex:0 0 72px">Foto</div>
+        <div>
+          <h2 style="margin:0;font-family:Literata,serif;font-size:20px;font-weight:600">[Nome completo]</h2>
+          <p style="margin:2px 0 0;font-size:14px;color:#545B66">62 anos · Palmital · faleceu em 12/12</p>
+        </div>
+      </div>
+      <dl style="margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;font-size:14px;padding:12px;background:#F4F5F7;border-radius:8px">
+        <dt style="color:#545B66">Velório</dt><dd style="margin:0;font-weight:700">Capela Municipal, até 16h</dd>
+        <dt style="color:#545B66">Sepultamento</dt><dd style="margin:0;font-weight:700">Hoje, 16h30, Cemitério Municipal</dd>
+      </dl>
+      <div style="display:flex;gap:8px">
+        <a href="#mapa" style="flex:1;height:44px;border-radius:22px;border:1px solid #D5D9DF;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px">Como chegar</a>
+        <a href="#mensagem" style="flex:1;height:44px;border-radius:22px;background:#0D45C9;color:#FFFFFF;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px">Deixar mensagem</a>
+      </div>
+      <section aria-label="Mensagens à família" style="border-top:1px solid #E3E6EA;padding-top:10px;display:flex;flex-direction:column;gap:8px;font-size:14px">
+        <p style="margin:0;font-weight:700">54 mensagens de conforto</p>
+        <p style="margin:0;font-family:Literata,serif;color:#2A2E35;line-height:1.5">“Meus sentimentos à família. Um homem trabalhador que todos conheciam no bairro.” <span style="font-family:Archivo,sans-serif;color:#545B66;font-size:12px">[Leitor] · há 2 h</span></p>
+      </section>
+    </article>
+
+    <article style="background:#FFFFFF;border-radius:10px;padding:16px;display:flex;gap:14px;align-items:center">
+      <div data-picture-slot class="pic" style="width:56px;height:56px;border-radius:28px;flex:0 0 56px">Foto</div>
+      <div style="flex-grow:1">
+        <h2 style="margin:0;font-family:Literata,serif;font-size:17px;font-weight:600">[Nome completo]</h2>
+        <p style="margin:2px 0 0;font-size:13px;color:#545B66">92 anos · Palmital · sepultada em 11/12</p>
+      </div>
+      <a href="#ver" aria-label="Ver detalhes" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1B1E23" stroke-width="2" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></a>
+    </article>
+
+    <p style="margin:4px 0 0;font-size:12px;color:#545B66;text-align:center">Espaço oferecido por [Funerária patrocinadora]</p>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

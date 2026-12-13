@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Painel do anunciante</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EEF0F3}
+a{color:#1B1E23;text-decoration:none}a:hover{color:#0D45C9}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #0D45C9;outline-offset:2px}
+th{text-align:left;font-weight:600;color:#545B66;font-size:13px;padding:10px 12px;border-bottom:1px solid #D5D9DF}
+td{padding:12px;border-bottom:1px solid #E3E6EA;font-size:14px}
+</style>
+</helmet>
+<div style="font-family:Archivo,sans-serif;color:#1B1E23;display:flex;flex-wrap:wrap;min-height:100%">
+  <nav aria-label="Menu do anunciante" style="flex:1 1 220px;max-width:240px;background:#0D45C9;color:#FFFFFF;padding:20px 14px;display:flex;flex-direction:column;gap:4px;font-size:15px;box-sizing:border-box">
+    <img src="/_blob/d633bb3bf638765a3a2870a5e04b856a" alt="Portal Douglas Souza" style="width:196px;height:44px;margin-bottom:8px;border-radius:4px">
+    <p style="margin:0 0 14px;font-size:13px;color:#C9CDD4">Área do anunciante</p>
+    <a href="#campanhas" style="color:#FFFFFF;background:#2B5FDB;padding:11px 12px;border-radius:6px;font-weight:700">Campanhas</a>
+    <a href="#relatorios" style="color:#E6E8EC;padding:11px 12px">Relatórios</a>
+    <a href="#ofertas" style="color:#E6E8EC;padding:11px 12px">Ofertas e encartes</a>
+    <a href="#guia" style="color:#E6E8EC;padding:11px 12px">Meu negócio no guia</a>
+    <a href="#pagamentos" style="color:#E6E8EC;padding:11px 12px">Pagamentos</a>
+  </nav>
+
+  <main style="flex:999 1 560px;min-width:0;padding:28px 32px 40px;display:flex;flex-direction:column;gap:24px;box-sizing:border-box">
+    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+      <h1 style="margin:0;font-size:28px;font-weight:800">Farma &amp; Farma Palmital</h1>
+      <p style="margin:0;font-size:14px;color:#545B66">Saldo: R$ [valor] · 2 campanhas no ar</p>
+    </div>
+
+    <section aria-labelledby="nova" style="background:#FFFFFF;border-radius:8px;padding:24px;display:flex;flex-wrap:wrap;gap:28px">
+      <div style="flex:3 1 520px;display:flex;flex-direction:column;gap:20px;min-width:0">
+        <h2 id="nova" style="margin:0;font-size:20px;font-weight:800">Nova campanha</h2>
+        <fieldset style="border:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px">
+          <legend style="font-weight:700;font-size:15px;margin-bottom:10px">Onde o anúncio aparece</legend>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+            <sc-for list="{{formats}}" as="f" hint-placeholder-count="6">
+              <button onClick="{{f.pick}}" aria-pressed="{{f.on}}" style="text-align:left;cursor:pointer; {{f.style}}"><span style="display:block;font-weight:700;font-size:14px">{{f.name}}</span><span style="display:block;font-size:12px;color:#545B66;margin-top:4px">{{f.desc}}</span></button>
+            </sc-for>
+          </div>
+        </fieldset>
+        <fieldset style="border:none;margin:0;padding:0">
+          <legend style="font-weight:700;font-size:15px;margin-bottom:10px">Para quem mora em</legend>
+          <div style="display:flex;flex-wrap:wrap;gap:8px">
+            <label style="height:38px;padding:0 14px;border-radius:19px;background:#0D45C9;color:#FFFFFF;display:flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox" checked>Palmital</label>
+            <label style="height:38px;padding:0 14px;border-radius:19px;background:#0D45C9;color:#FFFFFF;display:flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox" checked>Laranjal</label>
+            <label style="height:38px;padding:0 14px;border-radius:19px;border:1px solid #D5D9DF;display:flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox">Pitanga</label>
+            <label style="height:38px;padding:0 14px;border-radius:19px;border:1px solid #D5D9DF;display:flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox">Santa Maria do Oeste</label>
+            <label style="height:38px;padding:0 14px;border-radius:19px;border:1px solid #D5D9DF;display:flex;align-items:center;gap:6px;font-size:14px"><input type="checkbox">Toda a região</label>
+          </div>
+        </fieldset>
+        <div style="display:flex;flex-wrap:wrap;gap:16px">
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700">Começa em<input type="date" value="2026-12-15" style="height:42px;border:1px solid #D5D9DF;border-radius:6px;padding:0 10px;font:inherit;font-weight:400"></label>
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700">Termina em<input type="date" value="2026-12-24" style="height:42px;border:1px solid #D5D9DF;border-radius:6px;padding:0 10px;font:inherit;font-weight:400"></label>
+          <label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700;flex:1 1 220px">Link do anúncio<input type="url" value="https://wa.me/55[telefone]" style="height:42px;border:1px solid #D5D9DF;border-radius:6px;padding:0 10px;font:inherit;font-weight:400"></label>
+        </div>
+      </div>
+      <aside aria-label="Resumo e pagamento" style="flex:1 1 260px;background:#F4F5F7;border-radius:8px;padding:20px;display:flex;flex-direction:column;gap:14px">
+        <p style="margin:0;font-weight:700">Como vai aparecer</p>
+        <div style="background:#FFF3D6;border-radius:6px;padding:10px">
+          <p style="margin:0 0 6px;font-size:11px;color:#7A4B00;font-weight:700">Publicidade</p>
+          <div data-picture-slot style="width:100%;aspect-ratio:300 / 250;background:#F2E2BC;color:#7A4B00;display:flex;align-items:center;justify-content:center;font-size:13px">Envie a arte do banner</div>
+        </div>
+        <p style="margin:0;font-size:14px;color:#454B55">{{chosen}} · Palmital e Laranjal · 10 dias</p>
+        <p style="margin:0;font-size:26px;font-weight:800">R$ [valor]</p>
+        <button style="height:48px;border-radius:24px;border:none;background:#0D45C9;color:#FFFFFF;font:800 16px Archivo,sans-serif;cursor:pointer">Pagar com Pix e publicar</button>
+        <p style="margin:0;font-size:12px;color:#545B66">A campanha entra no ar assim que o Pix é confirmado. A redação revisa a arte antes.</p>
+      </aside>
+    </section>
+
+    <section aria-labelledby="minhas" style="background:#FFFFFF;border-radius:8px;padding:20px 24px">
+      <h2 id="minhas" style="margin:0 0 12px;font-size:20px;font-weight:800">Minhas campanhas</h2>
+      <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;min-width:720px">
+          <thead><tr><th>Campanha</th><th>Onde</th><th>Cidades</th><th>Período</th><th style="text-align:right">Exibições</th><th style="text-align:right">Cliques</th><th>Situação</th></tr></thead>
+          <tbody>
+            <tr><td style="font-weight:700">Ofertas de Natal</td><td>Banner na home</td><td>Palmital</td><td>01–24/12</td><td style="text-align:right">[nº]</td><td style="text-align:right">[nº]</td><td><span style="color:#1F7A3A;font-weight:700">No ar</span></td></tr>
+            <tr><td style="font-weight:700">Plantão 24 h</td><td>Patrocínio do clima</td><td>Toda a região</td><td>01–31/12</td><td style="text-align:right">[nº]</td><td style="text-align:right">[nº]</td><td><span style="color:#1F7A3A;font-weight:700">No ar</span></td></tr>
+            <tr><td style="font-weight:700">Vacina da gripe</td><td>Aviso no app</td><td>Palmital</td><td>10/11</td><td style="text-align:right">[nº]</td><td style="text-align:right">[nº]</td><td><span style="color:#545B66;font-weight:700">Encerrada</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <a href="#relatorio" style="display:inline-block;margin-top:14px;font-weight:700;color:#0D45C9">Baixar relatório em PDF</a>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1050}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const list = [
+      ['Banners no portal', 'Faixa larga, lateral ou no meio da matéria'],
+      ['Patrocínio de editoria', 'Ex.: Plantão oferecido por você'],
+      ['Aviso no app', 'Uma notificação, no máximo 1 por dia'],
+      ['Matéria patrocinada', 'Texto marcado como publicidade'],
+      ['Oferta no encarte', 'Produto e preço na seção Ofertas'],
+      ['Sorteio no app', 'Prêmio seu, participantes do app']
+    ];
+    const sel = (this.state && this.state.f) || 'Banners no portal';
+    return {
+      chosen: sel,
+      formats: list.map(([name, desc]) => ({
+        name, desc, on: name === sel ? 'true' : 'false',
+        pick: () => this.setState({ f: name }),
+        style: 'padding:12px;border-radius:8px;font-family:Archivo,sans-serif;color:#1B1E23;' + (name === sel ? 'border:2px solid #C4001A;background:#FFF5F6' : 'border:1px solid #D5D9DF;background:#FFFFFF')
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>
