@@ -221,7 +221,7 @@ services:
       PORT: "3001"
       NODE_OPTIONS: --max-old-space-size=384
       # SSR busca a API pela rede interna (as duas réplicas).
-      PD_API_URL: http://api-interna:3000
+      PORTAL_API_URL: http://api-interna:3000
       SITE_URL: ${SITE_URL:-https://portaldouglas.com}
     ports:
       - "127.0.0.1:${PD_PORTA_PORTAL:-3900}:3001"
