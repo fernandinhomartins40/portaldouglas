@@ -43,7 +43,7 @@ ENV_FILE="$DIR/.env"
 MODELO="$DIR/env.modelo"
 ESTADO="$RAIZ/estado"
 BACKUPS="$RAIZ/backups"
-MIDIA="$RAIZ/midia"
+MIDIA=/srv/portaldouglas/midia
 UID_NODE=1000      # usuário node das imagens da api, worker e portal
 UID_POSTGRES=999   # usuário postgres da imagem postgres:16-bookworm (serviço backup)
 TEMPO_SAUDE="${TEMPO_SAUDE:-180}"
@@ -216,6 +216,7 @@ done
 export PD_PORTA_PORTAL="$PORTA_PORTAL" PD_PORTA_API="$PORTA_API" PD_PORTA_API2="$PORTA_API2"
 
 # Diretórios do host: mídias (usuário node) e backups diários (usuário postgres).
+mkdir -p "$(dirname "$MIDIA")"
 install -d -m 755 -o "$UID_NODE" -g "$UID_NODE" "$MIDIA"
 install -d -m 700 "$BACKUPS" "$BACKUPS/pre-deploy"
 install -d -m 700 -o "$UID_POSTGRES" -g "$UID_POSTGRES" "$BACKUPS/diario"
