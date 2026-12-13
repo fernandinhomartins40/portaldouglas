@@ -1,0 +1,41 @@
+# Copia as matérias de www.portaldouglas.com.br (Blogger) para o banco do portal novo.
+# O worker já faz isso sozinho (tudo na 1ª vez, depois a cada 3 min); aqui é para rodar à mão.
+name: Importar matérias do Blogger
+
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: completo (o blog inteiro) ou incremental (só o que mudou)
+        type: choice
+        options: [completo, incremental]
+        default: completo
+
+permissions:
+  contents: read
+
+concurrency:
+  group: portaldouglas-importar
+  cancel-in-progress: false
+
+jobs:
+  importar:
+    name: Importar
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/preparar-ssh
+        with:
+          host: ${{ vars.VPS_HOST }}
+          usuario: ${{ vars.VPS_USER }}
+          impressao: ${{ vars.VPS_HOST_FINGERPRINT }}
+          chave: ${{ secrets.VPS_SSH_KEY }}
+      - name: Importar e contar
+        env:
+          MODO: ${{ inputs.modo }}
+        run: |
+          set -euo pipefail
+          [[ "$MODO" =~ ^(completo|incremental)$ ]] || { echo "::error::modo inválido"; exit 1; }
+          ssh vps "docker exec portaldouglas-worker node apps/worker/dist/importar.js '$MODO'" | tee -a "$GITHUB_STEP_SUMMARY"

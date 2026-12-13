@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Portal das assessorias</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#EEF0F3}
+a{color:#1B1E23;text-decoration:none}a:hover{color:#0D45C9}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #0D45C9;outline-offset:2px}
+.lbl{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:700}
+.fld{border:1px solid #D5D9DF;border-radius:6px;padding:10px;font:400 15px Archivo,sans-serif;color:#1B1E23}
+.pic{background:#D5D9DF;color:#545B66;display:flex;align-items:center;justify-content:center;font-size:12px}
+</style>
+</helmet>
+<div style="font-family:Archivo,sans-serif;color:#1B1E23;display:flex;flex-wrap:wrap;min-height:100%">
+  <nav aria-label="Menu da assessoria" style="flex:1 1 220px;max-width:240px;background:#0D45C9;color:#FFFFFF;padding:20px 14px;display:flex;flex-direction:column;gap:2px;font-size:15px;box-sizing:border-box">
+    <img src="/_blob/d633bb3bf638765a3a2870a5e04b856a" alt="Portal Douglas Souza" style="width:196px;height:44px;margin-bottom:8px;border-radius:4px">
+    <p style="margin:0 0 14px;font-size:13px;color:#C9CDD4">Prefeitura de Laranjal<br>Assessoria de comunicação</p>
+    <a href="#enviar" style="color:#FFFFFF;background:#2B5FDB;padding:11px 12px;border-radius:6px;font-weight:700">Enviar matéria</a>
+    <a href="#minhas" style="color:#E6E8EC;padding:11px 12px">Minhas matérias</a>
+    <a href="#campanhas" style="color:#E6E8EC;padding:11px 12px">Campanhas e banners</a>
+    <a href="#equipe" style="color:#E6E8EC;padding:11px 12px">Equipe</a>
+  </nav>
+
+  <main style="flex:999 1 560px;min-width:0;padding:28px 32px 40px;display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;box-sizing:border-box">
+    <section aria-labelledby="enviar" style="flex:3 1 520px;min-width:0;background:#FFFFFF;border-radius:8px;padding:24px;display:flex;flex-direction:column;gap:16px">
+      <h1 id="enviar" style="margin:0;font-size:26px;font-weight:800">Enviar matéria para o Portal Douglas</h1>
+      <p style="margin:0;font-size:14px;color:#454B55">A redação revisa e pode ajustar o texto antes de publicar. Você acompanha tudo em Minhas matérias.</p>
+      <label class="lbl">Título sugerido<input class="fld" value="Prefeito inaugura o segundo campinho sintético de Laranjal"></label>
+      <label class="lbl">Texto<textarea class="fld" rows="7" style="font-family:Literata,serif;line-height:1.6;resize:vertical">A Prefeitura Municipal de Laranjal, por meio da Secretaria de Esportes, inaugurou neste sábado o segundo campo de grama sintética do município…</textarea></label>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <span style="font-size:14px;font-weight:700">Fotos e vídeos</span>
+        <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">
+          <div data-picture-slot class="pic" style="aspect-ratio:4 / 3;border-radius:6px">Foto 1</div>
+          <div data-picture-slot class="pic" style="aspect-ratio:4 / 3;border-radius:6px">Foto 2</div>
+          <div data-picture-slot class="pic" style="aspect-ratio:4 / 3;border-radius:6px">Foto 3</div>
+          <button style="aspect-ratio:4 / 3;border-radius:6px;border:2px dashed #8A919C;background:#FFFFFF;font:600 13px Archivo,sans-serif;color:#454B55;cursor:pointer">Adicionar</button>
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:12px">
+        <label class="lbl" style="flex:1 1 180px">Crédito das fotos<input class="fld" value="Ascom Laranjal"></label>
+        <label class="lbl" style="flex:1 1 180px">Contato para dúvidas<input class="fld" value="[nome] · (42) [telefone]"></label>
+      </div>
+      <fieldset style="border:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px 20px;font-size:14px">
+        <legend style="font-weight:700;margin-bottom:8px">Tipo de envio</legend>
+        <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="tipo" checked>Notícia (a redação decide se publica)</label>
+        <label style="display:flex;gap:8px;align-items:center"><input type="radio" name="tipo">Publicidade institucional paga</label>
+      </fieldset>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+        <button style="height:48px;padding:0 24px;border-radius:24px;border:none;background:#0D45C9;color:#FFFFFF;font:800 15px Archivo,sans-serif;cursor:pointer">Enviar para a redação</button>
+        <p style="margin:0;font-size:13px;color:#545B66">Prefere o WhatsApp? Mande para o número da redação: o texto e as fotos chegam aqui sozinhos.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="minhas" style="flex:2 1 360px;min-width:0;background:#FFFFFF;border-radius:8px;padding:24px;display:flex;flex-direction:column;gap:14px">
+      <h2 id="minhas" style="margin:0;font-size:20px;font-weight:800">Minhas matérias</h2>
+      <article style="border:1px solid #D5D9DF;border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
+          <h3 style="margin:0;font-size:15px;font-weight:700;line-height:1.3">Prefeito inaugura o segundo campinho sintético</h3>
+          <span style="flex:0 0 auto;background:#E3F2E7;color:#1F7A3A;font-size:12px;font-weight:700;padding:4px 10px;border-radius:12px">Publicada</span>
+        </div>
+        <p style="margin:0;font-size:13px;color:#545B66">Enviada 11/12, 07:40 · publicada 08:39 · 3.200 leituras</p>
+        <div style="background:#F4F5F7;border-radius:6px;padding:10px 12px;font-size:13px;display:flex;flex-direction:column;gap:4px">
+          <b>O que a redação mudou</b>
+          <span>Título encurtado para caber no celular</span>
+          <span>Primeiro parágrafo reescrito com a IA</span>
+          <span>Foto de capa recortada</span>
+        </div>
+        <a href="#materia" style="font-size:14px;font-weight:700;color:#0D45C9">Ver no portal</a>
+      </article>
+      <article style="border:1px solid #D5D9DF;border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
+          <h3 style="margin:0;font-size:15px;font-weight:700;line-height:1.3">Campanha de vacinação contra a dengue</h3>
+          <span style="flex:0 0 auto;background:#FFF3D6;color:#7A4B00;font-size:12px;font-weight:700;padding:4px 10px;border-radius:12px">Em revisão</span>
+        </div>
+        <p style="margin:0;font-size:13px;color:#545B66">Enviada hoje, 09:12</p>
+      </article>
+      <article style="border:1px solid #D5D9DF;border-radius:8px;padding:14px;display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start">
+          <h3 style="margin:0;font-size:15px;font-weight:700;line-height:1.3">Edital do processo seletivo da Saúde</h3>
+          <span style="flex:0 0 auto;background:#FDE7EA;color:#8E0014;font-size:12px;font-weight:700;padding:4px 10px;border-radius:12px">Precisa de ajuste</span>
+        </div>
+        <p style="margin:0;font-size:13px;color:#454B55">Redação: falta o link do edital e a data final das inscrições.</p>
+        <a href="#corrigir" style="font-size:14px;font-weight:700;color:#0D45C9">Corrigir e reenviar</a>
+      </article>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

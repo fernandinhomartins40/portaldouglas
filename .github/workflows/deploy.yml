@@ -1,0 +1,360 @@
+# =============================================================================
+# Portal Douglas: deploy (modelo: fuseaprova .github/workflows/deploy.yml)
+#
+# push na main:
+#   CI (migrações imutáveis + lint, tipos e testes com Postgres/Redis reais)
+#     -> build api | build worker | build portal (3 jobs SIMULTÂNEOS, GHCR por digest)
+#     -> host (nginx do host + HTTPS, idempotente; em paralelo com os builds)
+#     -> deploy na VPS (só puxa as imagens prontas; nada é compilado na VPS)
+#     -> verificação pública
+# manual (Run workflow):
+#   acao=deploy    o mesmo fluxo do push
+#   acao=rollback  volta para as imagens sha-<commit> já no GHCR, sem testes,
+#                  sem build e sem migração (SKIP_MIGRATIONS=1)
+#
+# Configuração do repositório (Settings > Secrets and variables > Actions):
+#   secret   VPS_SSH_KEY            chave privada de deploy (sem senha)
+#   variável VPS_HOST               IP da VPS
+#   variável VPS_USER               usuário SSH (root: o deploy.sh exige root)
+#   variável VPS_HOST_FINGERPRINT   SHA256:... da chave ed25519 do host; a mesma
+#                                   linha fica fixada em .github/vps_known_hosts
+#   variável CERTBOT_EMAIL          e-mail dos avisos do Let's Encrypt
+# O login no GHCR usa o GITHUB_TOKEN (packages: write no build, read na VPS).
+# Passo a passo: deploy/README.md
+# =============================================================================
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      acao:
+        description: deploy (fluxo completo) ou rollback (voltar para um commit anterior)
+        type: choice
+        options: [deploy, rollback]
+        default: deploy
+      commit:
+        description: "Só no rollback: SHA completo (40 caracteres) do commit para onde voltar"
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+# Um deploy nunca é cancelado no meio (cancelar durante backup ou migração
+# deixaria a VPS num estado intermediário): o próximo espera na fila.
+concurrency:
+  group: portaldouglas-producao
+  cancel-in-progress: false
+
+env:
+  DIR_REMOTO: /root/portaldouglas/deploy
+  DOMINIO: portaldouglas.com
+  DOMINIO_WWW: www.portaldouglas.com
+  TZ: America/Sao_Paulo
+
+jobs:
+  # ---------------------------------------------------------------------------
+  ci:
+    name: CI
+    if: inputs.acao != 'rollback'
+    uses: ./.github/workflows/ci.yml
+
+  # ---------------------------------------------------------------------------
+  # Um job por imagem, simultâneos (matrix), cada um com seu cache do Actions.
+  # O rótulo `source` liga o pacote do GHCR ao repositório (o GITHUB_TOKEN da
+  # VPS consegue ler) e o rótulo do projeto deixa o deploy.sh limpar só as
+  # imagens do Portal Douglas.
+  build:
+    name: Build ${{ matrix.imagem }}
+    needs: [ci]
+    if: github.ref == 'refs/heads/main' && inputs.acao != 'rollback'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - imagem: api
+            arquivo: deploy/docker/node.Dockerfile
+          - imagem: worker
+            arquivo: deploy/docker/node.Dockerfile
+          - imagem: portal
+            arquivo: deploy/docker/portal.Dockerfile
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Prefixo das imagens (minúsculo)
+        run: echo "IMAGEM_PREFIXO=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/portaldouglas" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Build e push (${{ matrix.imagem }})
+        id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.arquivo }}
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          build-args: |
+            APP=${{ matrix.imagem }}
+            APP_VERSION=${{ github.sha }}
+            NEXT_PUBLIC_SITE_URL=https://${{ env.DOMINIO }}
+          tags: |
+            ${{ env.IMAGEM_PREFIXO }}-${{ matrix.imagem }}:sha-${{ github.sha }}
+            ${{ env.IMAGEM_PREFIXO }}-${{ matrix.imagem }}:main
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            br.com.portaldouglas.projeto=portaldouglas
+          cache-from: type=gha,scope=portaldouglas-${{ matrix.imagem }}
+          cache-to: type=gha,mode=max,scope=portaldouglas-${{ matrix.imagem }}
+
+      - name: Conferir o digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+          IMAGEM: ${{ matrix.imagem }}
+        run: |
+          set -euo pipefail
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::digest inválido: '$DIGEST'"; exit 1; }
+          echo "$IMAGEM: $IMAGEM_PREFIXO-$IMAGEM@$DIGEST" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # ---------------------------------------------------------------------------
+  # Saídas de matrix não são confiáveis por imagem: resolve as imagens pela tag
+  # sha-<commit> (recém-publicada ou, no rollback, de um commit anterior) e
+  # fixa por DIGEST.
+  imagens:
+    name: Imagens por digest
+    needs: [build]
+    if: ${{ !cancelled() && !failure() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      packages: read
+    outputs:
+      api: ${{ steps.refs.outputs.api }}
+      worker: ${{ steps.refs.outputs.worker }}
+      portal: ${{ steps.refs.outputs.portal }}
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      - name: Qual commit
+        id: commit
+        env:
+          ACAO: ${{ inputs.acao }}
+          COMMIT: ${{ inputs.commit }}
+        run: |
+          set -euo pipefail
+          if [ "$ACAO" = rollback ]; then
+            [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::no rollback, informe o SHA completo (40 caracteres minúsculos; git log --format=%H)"; exit 1; }
+            echo "sha=$COMMIT" >> "$GITHUB_OUTPUT"
+          else
+            echo "sha=$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Prefixo das imagens (minúsculo)
+        run: echo "IMAGEM_PREFIXO=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/portaldouglas" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Achar as imagens sha-<commit> por digest
+        id: refs
+        env:
+          SHA: ${{ steps.commit.outputs.sha }}
+        run: |
+          set -euo pipefail
+          for nome in api worker portal; do
+            tag="$IMAGEM_PREFIXO-$nome:sha-$SHA"
+            if ! digest="$(docker buildx imagetools inspect "$tag" --format '{{json .Manifest}}' | jq -r '.digest')"; then
+              echo "::error::não achei $tag no GHCR (esse commit passou pelo build?)"
+              exit 1
+            fi
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::digest inválido para $tag: '$digest'"; exit 1; }
+            echo "$nome=$IMAGEM_PREFIXO-$nome@$digest" | tee -a "$GITHUB_OUTPUT"
+          done
+
+  # ---------------------------------------------------------------------------
+  # nginx do HOST + HTTPS em todo deploy (idempotente): só reescreve o site
+  # quando o modelo muda (nginx -t antes de recarregar) e o certbot só reemite
+  # perto de expirar. Não mexe em sites de outros domínios.
+  host:
+    name: nginx do host e HTTPS
+    needs: [ci]
+    if: github.ref == 'refs/heads/main' && inputs.acao != 'rollback'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Validar o e-mail do certbot
+        env:
+          CERTBOT_EMAIL: ${{ vars.CERTBOT_EMAIL }}
+        run: |
+          [[ "$CERTBOT_EMAIL" =~ ^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$ ]] \
+            || { echo "::error::defina a variável CERTBOT_EMAIL (e-mail válido)"; exit 1; }
+
+      - name: Preparar SSH (chave de deploy + chave de host fixada)
+        uses: ./.github/actions/preparar-ssh
+        with:
+          host: ${{ vars.VPS_HOST }}
+          usuario: ${{ vars.VPS_USER }}
+          impressao: ${{ vars.VPS_HOST_FINGERPRINT }}
+          chave: ${{ secrets.VPS_SSH_KEY }}
+
+      # tar pelo ssh (e não rsync): numa VPS nova o rsync ainda não existe;
+      # é este script que o instala. Só estes arquivos são escritos.
+      - name: Enviar setup-host.sh e o site do nginx
+        run: |
+          set -euo pipefail
+          PACOTE="$RUNNER_TEMP/host" && mkdir -p "$PACOTE/nginx-host"
+          cp deploy/setup-host.sh "$PACOTE/" && cp infra/nginx/* "$PACOTE/nginx-host/"
+          find "$PACOTE" -type f -exec sed -i 's/\r$//' {} +
+          tar -C "$PACOTE" -cf - setup-host.sh nginx-host \
+            | ssh vps "mkdir -p '$DIR_REMOTO' && tar -C '$DIR_REMOTO' --no-same-owner -xf - && chmod 755 '$DIR_REMOTO/setup-host.sh'"
+
+      # E-mail e IP já validados acima (só caracteres seguros).
+      - name: Rodar setup-host.sh
+        env:
+          CERTBOT_EMAIL: ${{ vars.CERTBOT_EMAIL }}
+          VPS_IP: ${{ vars.VPS_HOST }}
+        run: ssh vps "VPS_IP='$VPS_IP' bash '$DIR_REMOTO/setup-host.sh' --email '$CERTBOT_EMAIL'"
+
+  # ---------------------------------------------------------------------------
+  deploy:
+    name: Deploy na VPS
+    needs: [imagens, host]
+    if: ${{ !cancelled() && !failure() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      packages: read
+    environment:
+      name: producao
+      url: https://portaldouglas.com
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Conferir que as imagens vêm por digest
+        env:
+          API: ${{ needs.imagens.outputs.api }}
+          WORKER: ${{ needs.imagens.outputs.worker }}
+          PORTAL: ${{ needs.imagens.outputs.portal }}
+        run: |
+          set -euo pipefail
+          checar() {
+            [[ "$2" =~ ^ghcr\.io/[a-z0-9._-]+/portaldouglas-$1@sha256:[0-9a-f]{64}$ ]] \
+              || { echo "::error::imagem $1 não está por digest: '$2'"; exit 1; }
+          }
+          checar api "$API"; checar worker "$WORKER"; checar portal "$PORTAL"
+          echo "ok: api, worker e portal por digest"
+
+      - name: Preparar SSH (chave de deploy + chave de host fixada)
+        uses: ./.github/actions/preparar-ssh
+        with:
+          host: ${{ vars.VPS_HOST }}
+          usuario: ${{ vars.VPS_USER }}
+          impressao: ${{ vars.VPS_HOST_FINGERPRINT }}
+          chave: ${{ secrets.VPS_SSH_KEY }}
+
+      # O pacote é deploy/ (sem os Dockerfiles). O .env da VPS nunca é enviado
+      # nem apagado (--exclude '.env*'). No rollback o pacote também vai, do
+      # commit atual da main: o deploy.sh da main sabe voltar imagens.
+      - name: Montar e enviar o pacote (rsync)
+        run: |
+          set -euo pipefail
+          PACOTE="$RUNNER_TEMP/pacote"
+          rm -rf "$PACOTE" && mkdir -p "$PACOTE/nginx-host"
+          cp -a deploy/. "$PACOTE/" && rm -rf "$PACOTE/docker"
+          cp -a infra/nginx/. "$PACOTE/nginx-host/"
+          find "$PACOTE" -type f \( -name '*.sh' -o -name '*.yml' -o -name 'env.modelo' \) -exec sed -i 's/\r$//' {} +
+          find "$PACOTE" -name '*.sh' -exec chmod 755 {} +
+          (cd "$PACOTE" && find . -type f | sort)
+          if ! ssh vps "mkdir -p '$DIR_REMOTO' && command -v rsync >/dev/null"; then
+            echo "::error title=rsync ausente na VPS::O job 'nginx do host e HTTPS' instala o rsync; rode o fluxo completo (acao=deploy) antes do rollback."
+            exit 1
+          fi
+          rsync -az --delete --no-owner --no-group --exclude='.env*' \
+            -e ssh "$PACOTE/" "vps:$DIR_REMOTO/"
+
+      - name: Rodar deploy.sh na VPS
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+          API: ${{ needs.imagens.outputs.api }}
+          WORKER: ${{ needs.imagens.outputs.worker }}
+          PORTAL: ${{ needs.imagens.outputs.portal }}
+          SKIP: ${{ inputs.acao == 'rollback' && '1' || '0' }}
+          ROTULO: ${{ inputs.acao == 'rollback' && format('rollback-{0}', needs.imagens.outputs.sha) || github.sha }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_ACTOR" =~ ^[A-Za-z0-9-]+(\[bot\])?$ ]] || { echo "::error::actor inesperado"; exit 1; }
+          [[ "$ROTULO" =~ ^(rollback-)?[0-9a-f]{40}$ ]] || { echo "::error::commit inválido"; exit 1; }
+          # O token do GHCR vai pela ENTRADA PADRÃO (nunca na linha de comando).
+          printf '%s\n' "$GHCR_TOKEN" | ssh vps \
+            "cd '$DIR_REMOTO' && GHCR_LOGIN_STDIN=1 GHCR_USUARIO='$GITHUB_ACTOR' SKIP_MIGRATIONS='$SKIP' \
+             PD_API_IMAGE='$API' PD_WORKER_IMAGE='$WORKER' PD_PORTAL_IMAGE='$PORTAL' \
+             DEPLOY_COMMIT='$ROTULO' bash ./deploy.sh"
+
+  # ---------------------------------------------------------------------------
+  # De fora, como um leitor. Sem DNS apontando ou sem HTTPS ainda: só avisa.
+  verificacao:
+    name: Verificação pública
+    needs: deploy
+    if: ${{ !cancelled() && needs.deploy.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      VPS_HOST: ${{ vars.VPS_HOST }}
+    steps:
+      - name: DNS, HTTPS, saúde, cabeçalhos e 301 do www
+        run: |
+          set -euo pipefail
+          resolve_para_vps() { getent ahostsv4 "$1" | awk '{print $1}' | sort -u | grep -x "$VPS_HOST" >/dev/null; }
+
+          if ! resolve_para_vps "$DOMINIO"; then
+            echo "::warning title=DNS::$DOMINIO ainda não resolve para $VPS_HOST (ou passa pela Cloudflare). Verificação pública pulada."
+            exit 0
+          fi
+          if ! curl -sS -o /dev/null --max-time 15 "https://$DOMINIO/"; then
+            echo "::warning title=HTTPS::$DOMINIO aponta para a VPS, mas o HTTPS não respondeu. Veja o job 'nginx do host e HTTPS'."
+            exit 0
+          fi
+
+          ok=0
+          for _ in $(seq 1 10); do
+            if curl -fsS --max-time 10 -o /dev/null "https://$DOMINIO/api/saude"; then ok=1; break; fi
+            sleep 6
+          done
+          [ "$ok" = 1 ] || { echo "::error::https://$DOMINIO/api/saude não respondeu"; exit 1; }
+
+          cab="$(curl -fsS -D - -o /dev/null --max-time 15 "https://$DOMINIO/")"
+          grep -qi '^content-type: text/html' <<<"$cab" || { echo "::error::/ não é HTML"; exit 1; }
+          grep -qi '^strict-transport-security:' <<<"$cab" || { echo "::error::HSTS ausente"; exit 1; }
+          grep -qi '^x-content-type-options: nosniff' <<<"$cab" || { echo "::error::nosniff ausente"; exit 1; }
+          echo "saúde e cabeçalhos ok"
+
+          if resolve_para_vps "$DOMINIO_WWW"; then
+            r="$(curl -sS -o /dev/null --max-time 15 -w '%{http_code} %{redirect_url}' "https://$DOMINIO_WWW/" || true)"
+            case "$r" in
+              "301 https://$DOMINIO/"*) echo "www ok: $r" ;;
+              *) echo "::error::https://$DOMINIO_WWW/ deveria dar 301 para https://$DOMINIO/ (veio: $r)"; exit 1 ;;
+            esac
+          fi

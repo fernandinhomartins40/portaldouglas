@@ -1,0 +1,36 @@
+{
+  "name": "@pd/db",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "@pd/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./teste": {
+      "@pd/source": "./src/teste.ts",
+      "types": "./dist/teste.d.ts",
+      "default": "./dist/teste.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "generate": "tsx --conditions=@pd/source ./node_modules/drizzle-kit/bin.cjs generate --name inicial",
+    "migrate": "tsx --conditions=@pd/source src/cli/migrar.ts",
+    "seed": "tsx --conditions=@pd/source src/cli/seed.ts",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@pd/shared": "workspace:*",
+    "drizzle-orm": "0.44.7",
+    "postgres": "3.4.7"
+  },
+  "devDependencies": {
+    "drizzle-kit": "0.31.5"
+  }
+}

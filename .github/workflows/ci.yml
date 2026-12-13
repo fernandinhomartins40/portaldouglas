@@ -1,0 +1,150 @@
+# =============================================================================
+# Portal Douglas: CI (migrações imutáveis, lint, tipos e testes)
+#
+# Roda em todo pull request e é chamado pelo deploy.yml (workflow_call) antes
+# de qualquer imagem: um só lugar para as regras de teste.
+# Testes com Postgres 16 e Redis 7 REAIS (as mesmas versões da VPS), nas
+# variáveis TESTE_DATABASE_URL e TESTE_REDIS_URL (as do .env.example da raiz).
+# =============================================================================
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Migração já versionada é imutável: a produção já a aplicou. Só são aceitos
+  # arquivos NOVOS em packages/db/drizzle/ e o _journal.json crescendo no fim.
+  # Válvula: "[migracao-revertida]" na mensagem do commit.
+  migracoes:
+    name: Migrações imutáveis
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Conferir que nenhuma migração versionada mudou
+        env:
+          EVENTO: ${{ github.event_name }}
+          ANTES: ${{ github.event.before }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          PASTA=packages/db/drizzle
+          JOURNAL="$PASTA/meta/_journal.json"
+
+          if [ "$EVENTO" = pull_request ]; then
+            BASE="$(git merge-base "origin/$BASE_REF" HEAD)"
+          elif [ "$EVENTO" = push ] && [ -n "$ANTES" ] && ! [[ "$ANTES" =~ ^0+$ ]] && git cat-file -e "$ANTES^{commit}" 2>/dev/null; then
+            BASE="$ANTES"
+          elif git rev-parse -q --verify HEAD^ >/dev/null; then
+            echo "::notice::Sem commit anterior do push: comparo com HEAD^."
+            BASE="$(git rev-parse HEAD^)"
+          else
+            echo "Primeiro commit do repositório: nada a comparar."
+            exit 0
+          fi
+          echo "comparando $BASE..HEAD em $PASTA"
+
+          problemas="$(git diff --no-renames --name-status "$BASE" HEAD -- "$PASTA" \
+                       | awk -v j="$JOURNAL" '$1 != "A" && !($1 == "M" && $2 == j)' || true)"
+
+          # O _journal.json só pode CRESCER: as entradas antigas continuam iguais.
+          if git cat-file -e "$BASE:$JOURNAL" 2>/dev/null; then
+            if [ ! -f "$JOURNAL" ]; then
+              problemas="$problemas"$'\n'"D	$JOURNAL"
+            elif ! git show "$BASE:$JOURNAL" | node -e '
+                   const fs = require("fs");
+                   const a = JSON.parse(fs.readFileSync(0, "utf8")).entries;
+                   const b = JSON.parse(fs.readFileSync(process.argv[1], "utf8")).entries;
+                   process.exit(JSON.stringify(a) === JSON.stringify(b.slice(0, a.length)) ? 0 : 1);
+                 ' "$JOURNAL"; then
+              problemas="$problemas"$'\n'"M	$JOURNAL (entradas antigas alteradas ou removidas)"
+            fi
+          fi
+          problemas="$(printf '%s\n' "$problemas" | sed '/^$/d')"
+
+          if [ -z "$problemas" ]; then
+            echo "ok: só migrações novas."
+            exit 0
+          fi
+          echo "Migrações já versionadas foram alteradas ou removidas:"
+          printf '  %s\n' "$problemas"
+          if git log --format=%B "$BASE..HEAD" | grep -qF '[migracao-revertida]'; then
+            echo "::warning title=Migração alterada::Liberado pela válvula [migracao-revertida]. Garanta que o banco de produção foi ajustado à mão."
+            exit 0
+          fi
+          echo "::error title=Migração alterada::Não edite nem apague migrações já versionadas: gere uma NOVA (pnpm db:generate). Se for intencional (revert de uma migração que nunca chegou à produção), coloque [migracao-revertida] na mensagem do commit."
+          exit 1
+
+  # ---------------------------------------------------------------------------
+  testes:
+    name: Lint, tipos e testes
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-bookworm
+        env:
+          POSTGRES_USER: pd
+          POSTGRES_PASSWORD: pd
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pd"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis:
+        image: redis:7-bookworm
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      TESTE_DATABASE_URL: postgres://pd:pd@localhost:5432/postgres
+      TESTE_REDIS_URL: redis://localhost:6379
+      TZ: America/Sao_Paulo
+    steps:
+      - uses: actions/checkout@v5
+
+      # Versão do pnpm vem do campo packageManager do package.json da raiz.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Tipos
+        run: pnpm typecheck
+
+      - name: Testes (Postgres 16 e Redis 7 reais)
+        run: pnpm test
+
+      - name: Scripts de deploy (sintaxe)
+        run: |
+          set -euo pipefail
+          for f in deploy/*.sh; do bash -n "$f"; done
+          sh -n deploy/backup/backup.sh

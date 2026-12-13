@@ -1,0 +1,14 @@
+.git
+.claude
+.env
+.env.*
+!.env.example
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/*.tsbuildinfo
+**/tmp
+docs
+deploy
+infra

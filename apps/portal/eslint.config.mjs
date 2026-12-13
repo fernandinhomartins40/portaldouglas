@@ -1,0 +1,16 @@
+import next from 'eslint-config-next';
+import nextTs from 'eslint-config-next/typescript';
+
+const config = [
+  ...next,
+  ...nextTs,
+  { ignores: ['.next/**', 'next-env.d.ts'] },
+  {
+    rules: {
+      // As capas vêm de domínios variados (Blogger, VPS); <img> simples evita depender do otimizador.
+      '@next/next/no-img-element': 'off',
+    },
+  },
+];
+
+export default config;
