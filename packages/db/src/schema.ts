@@ -16,7 +16,7 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { ORIGENS, PAPEIS, STATUS_MATERIA } from '@pd/shared';
+import { ORIGENS, PAPEIS, POSICOES_ANUNCIO, STATUS_MATERIA } from '@pd/shared';
 
 // precisão de milissegundo: igual ao Date do JS, para o cursor da lista comparar certo.
 const ts = (nome: string) => timestamp(nome, { withTimezone: true, mode: 'date', precision: 3 });
@@ -26,6 +26,8 @@ export const papel = pgEnum('papel', PAPEIS);
 export const statusMateria = pgEnum('status_materia', STATUS_MATERIA);
 export const origemMateria = pgEnum('origem_materia', ORIGENS);
 export const tipoMidia = pgEnum('tipo_midia', ['imagem', 'video', 'audio', 'documento']);
+
+export const posicaoAnuncio = pgEnum('posicao_anuncio', POSICOES_ANUNCIO);
 
 export const cidades = pgTable('cidades', {
   id: serial('id').primaryKey(),
@@ -134,3 +136,18 @@ export const midias = pgTable(
   },
   (t) => [index('midias_materia_idx').on(t.materiaId)],
 );
+
+export const anuncios = pgTable('anuncios', {
+  id: serial('id').primaryKey(),
+  slug: varchar('slug', { length: 80 }).notNull().unique(),
+  anunciante: text('anunciante').notNull(),
+  texto: text('texto').notNull(),
+  imagemUrl: text('imagem_url').notNull(),
+  largura: integer('largura').notNull(),
+  altura: integer('altura').notNull(),
+  link: text('link'),
+  posicao: posicaoAnuncio('posicao').notNull(),
+  ordem: integer('ordem').notNull().default(0),
+  ativo: boolean('ativo').notNull().default(true),
+  criadoEm: criadoEm(),
+});

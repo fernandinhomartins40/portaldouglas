@@ -17,6 +17,21 @@ export type Cidade = z.infer<typeof Cidade>;
 export const Editoria = z.object({ slug, nome: z.string(), ordem: z.number().int() });
 export type Editoria = z.infer<typeof Editoria>;
 
+export const POSICOES_ANUNCIO = ['lateral', 'faixa'] as const;
+export const Anuncio = z.object({
+  slug,
+  anunciante: z.string(),
+  /** O que está escrito na arte (texto alternativo da imagem). */
+  texto: z.string(),
+  /** Caminho no próprio site ou https:// */
+  imagemUrl: z.string(),
+  largura: z.number().int(),
+  altura: z.number().int(),
+  link: z.string().nullable(),
+  posicao: z.enum(POSICOES_ANUNCIO),
+});
+export type Anuncio = z.infer<typeof Anuncio>;
+
 export const MateriaResumo = z.object({
   id: z.string().uuid(),
   /** Caminho igual ao do Blogger: /AAAA/MM/slug.html */

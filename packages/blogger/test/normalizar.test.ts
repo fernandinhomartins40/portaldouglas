@@ -66,6 +66,15 @@ describe('sanitizar', () => {
 });
 
 describe('gerarResumo', () => {
+  it('não corta em número nem em abreviação e pula a chamada do vídeo', () => {
+    expect(gerarResumo('<h3>Assista a entrevista:</h3><p>O portal conversou com o delegado Dr. Márcio Rocha. Ele explicou o caso.</p>')).toBe(
+      'O portal conversou com o delegado Dr. Márcio Rocha. Ele explicou o caso.',
+    );
+    expect(gerarResumo('<p>A obra custa R$ 341.730,00, com recursos do Estado. Começa em janeiro.</p>')).toBe(
+      'A obra custa R$ 341.730,00, com recursos do Estado. Começa em janeiro.',
+    );
+  });
+
   it('corta por frase e no máximo ~200 caracteres', () => {
     const r = gerarResumo(`<p>Primeira frase curta.</p><p>${'palavra '.repeat(60)}fim.</p>`);
     expect(r).toBe('Primeira frase curta.');

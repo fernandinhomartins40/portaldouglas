@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
+import { eq } from 'drizzle-orm';
 import { materias } from '@pd/db';
 import { criarBancoTeste, type BancoTeste } from '@pd/db/teste';
 import { criarImportadorBlogger } from './importar-blogger.js';
@@ -45,4 +46,11 @@ it('importa, não duplica, atualiza só o que mudou e não republica o que saiu 
     ['post-2', 'Segunda', 'rascunho'],
   ]);
   expect(linhas[0]!.cidadeId).not.toBeNull(); // Turvo não está no seed; o importador cria.
+
+  // Regra de importação mudou (resumo antigo no banco): regrava. Editada no portal (data mais nova): não mexe.
+  await banco.db.update(materias).set({ resumo: 'antigo' }).where(eq(materias.slug, 'post-1'));
+  await banco.db.update(materias).set({ resumo: 'editado', atualizadaEm: new Date() }).where(eq(materias.slug, 'post-2'));
+  expect(await importar({ modo: 'completo' }, ctx)).toEqual({ lidos: 2, inseridos: 0, atualizados: 1, ignorados: 1 });
+  const depois = await banco.db.select().from(materias).orderBy(materias.slug);
+  expect(depois.map((l) => l.resumo)).toEqual(['Texto.', 'editado']);
 });

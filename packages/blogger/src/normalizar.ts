@@ -89,18 +89,20 @@ export function textoDoHtml(html: string): string[] {
 }
 
 /** Primeiras frases do texto, até ~200 caracteres. */
+/** Fim de frase: pontuação, espaço e começo de outra. "R$ 341.730,00", "Dr. Márcio" e "J. Silva" não cortam. */
+const FIM_DE_FRASE = /(?<=[.!?…])(?<!(?:^|[\s("])(?:[Dd]ra?|[Ss]ra?|[Aa]v|[Pp]rofa?|[Ee]ng|[Aa]rt|[Dd]ep|[Vv]er|\p{Lu})\.)\s+(?=[^\p{Ll}\s])/u;
+
 export function gerarResumo(html: string, limite = 200): string {
-  const texto = textoDoHtml(html)
+  const frases = textoDoHtml(html)
     .filter((l) => !/^siga (o|a|nos|nosso)/i.test(l)) // "Siga o Portal Douglas Souza no Facebook"
+    .filter((l) => !/^(assista|veja|confira)[^.!?]{0,120}:$/i.test(l)) // "Assista a entrevista:"
     .map((l) => (/[.!?…:]$/.test(l) ? l : `${l}.`))
-    .join(' ');
-  const frases = texto.match(/[^.!?…]+[.!?…]+(?:\s|$)/g) ?? [texto];
+    .flatMap((l) => l.split(FIM_DE_FRASE));
   let resumo = '';
   for (const f of frases) {
-    if (resumo && (resumo + f).trim().length > limite) break;
-    resumo += f;
+    if (resumo && `${resumo} ${f}`.length > limite) break;
+    resumo = `${resumo} ${f}`.trim();
   }
-  resumo = resumo.trim();
   if (resumo.length <= limite) return resumo;
   const corte = resumo.slice(0, limite - 1);
   return `${corte.slice(0, corte.lastIndexOf(' ') > 0 ? corte.lastIndexOf(' ') : corte.length).replace(/[\s,;:.]+$/, '')}…`;

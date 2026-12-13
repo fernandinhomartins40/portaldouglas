@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { FalecimentoResumo, Home as DadosHome, Materia, MateriaResumo, Ref } from '@/data';
 import { horaDe, quando, rotuloHora } from '@/lib/formato';
-import { Capa, Publicidade, linkAnuncie } from './Moldura';
+import { Capa, Patrocinadores, Publicidade, linkAnuncie } from './Moldura';
 
 // shortcut: ofertas fixas do esboço (o contrato ainda não tem ofertas); trocar quando o A8 entregar anúncios.
 const OFERTAS = [
@@ -78,7 +78,7 @@ function Destaques({ manchete, destaques }: { manchete: Materia | null; destaque
         <div className="destaques">
           {destaques.map((m) => (
             <article key={m.id} className="cartao destaque">
-              <Capa src={m.capaUrl} />
+              <Capa src={m.capaUrl} largura={800} />
               <div className="destaque-texto">
                 <p className={`chapeu${urgente(m) ? ' urgente' : ''}`}>{chapeu(m)}</p>
                 <h3 className="hl">
@@ -129,29 +129,70 @@ function Falecimentos({ itens }: { itens: FalecimentoResumo[] }) {
   );
 }
 
-function PorCidade({ blocos }: { blocos: DadosHome['porCidade'] }) {
+const CIDADES_COM_FOTOS = 6;
+
+/** Cada cidade com uma notícia grande e três menores, todas com foto; as demais cidades viram atalho no fim. */
+function PorCidade({ blocos, jaNaPagina }: { blocos: DadosHome['porCidade']; jaNaPagina: Set<string> }) {
+  const cheios = blocos
+    .map((b) => ({ cidade: b.cidade, materias: b.materias.filter((m) => m.capaUrl && !jaNaPagina.has(m.id)).slice(0, 4) }))
+    .filter((b) => b.materias.length === 4)
+    .slice(0, CIDADES_COM_FOTOS);
+  const outras = blocos.filter((b) => !cheios.some((c) => c.cidade.slug === b.cidade.slug));
   return (
-    <section aria-labelledby="porcidade" className="por-cidade">
-      <h2 id="porcidade" className="hl">
-        Por cidade
-      </h2>
-      <div className="por-cidade-grade">
-        {blocos.map((b) => (
-          <div key={b.cidade.slug} className="cartao bloco-cidade">
-            <h3>
-              <Link href={`/cidade/${b.cidade.slug}`}>{b.cidade.nome}</Link>
-            </h3>
-            <ul className="lista-links">
-              {b.materias.map((m) => (
-                <li key={m.id}>
-                  <Link href={m.url}>{m.titulo}</Link>
-                </li>
-              ))}
-            </ul>
+    <div className="por-cidade">
+      {cheios.map(({ cidade, materias: [maior, ...menores] }) => (
+        <section key={cidade.slug} aria-labelledby={`cidade-${cidade.slug}`} className="bloco-cidade">
+          <div className="bloco-cidade-topo">
+            <h2 id={`cidade-${cidade.slug}`} className="hl">
+              {cidade.nome}
+            </h2>
+            <Link href={`/cidade/${cidade.slug}`} className="link-acao">
+              Ver tudo de {cidade.nome}
+            </Link>
           </div>
-        ))}
-      </div>
-    </section>
+          <div className="bloco-cidade-grade">
+            <article className="cartao destaque cidade-maior">
+              <Link href={maior!.url}>
+                <Capa src={maior!.capaUrl} largura={800} />
+                <div className="destaque-texto">
+                  <p className={`chapeu${urgente(maior!) ? ' urgente' : ''}`}>{maior!.editoria.nome}</p>
+                  <h3 className="hl">{maior!.titulo}</h3>
+                  <p className="sum">{maior!.resumo}</p>
+                </div>
+              </Link>
+            </article>
+            <div className="cidade-menores">
+              {menores.map((m) => (
+                <article key={m.id} className="cartao cidade-menor">
+                  <Link href={m.url}>
+                    <Capa src={m.capaUrl} largura={400} />
+                    <div>
+                      <p className={`chapeu${urgente(m) ? ' urgente' : ''}`}>{m.editoria.nome}</p>
+                      <h3 className="hl">{m.titulo}</h3>
+                      <time dateTime={m.publicadaEm}>{quando(m.publicadaEm)}</time>
+                    </div>
+                  </Link>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      ))}
+      {outras.length > 0 && (
+        <nav aria-labelledby="outras-cidades" className="cartao outras-cidades">
+          <h2 id="outras-cidades">Mais cidades</h2>
+          <ul>
+            {outras.map(({ cidade }) => (
+              <li key={cidade.slug}>
+                <Link href={`/cidade/${cidade.slug}`} className="botao contorno">
+                  {cidade.nome}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+    </div>
   );
 }
 
@@ -218,6 +259,7 @@ function Concursos() {
 }
 
 export function PaginaHome({ home, cidade }: { home: DadosHome; cidade: Ref | null }) {
+  const jaNaPagina = new Set([home.plantao, home.manchete, ...home.destaques].flatMap((m) => (m ? [m.id] : [])));
   return (
     <>
       {home.plantao && <FaixaPlantao materia={home.plantao} />}
@@ -231,8 +273,9 @@ export function PaginaHome({ home, cidade }: { home: DadosHome; cidade: Ref | nu
           </aside>
         </div>
         <Publicidade formato="faixa" />
-        {home.porCidade.length > 0 && <PorCidade blocos={home.porCidade} />}
+        {home.porCidade.length > 0 && <PorCidade blocos={home.porCidade} jaNaPagina={jaNaPagina} />}
         <Ofertas />
+        <Patrocinadores />
         <ChamadaApp />
         <Concursos />
       </main>

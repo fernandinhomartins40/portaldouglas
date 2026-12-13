@@ -38,6 +38,17 @@ export type Home = {
   falecimentos: FalecimentoResumo[];
 };
 
+export type Anuncio = {
+  slug: string;
+  anunciante: string;
+  texto: string;
+  imagemUrl: string;
+  largura: number;
+  altura: number;
+  link: string | null;
+  posicao: 'lateral' | 'faixa';
+};
+
 export type Pagina = { itens: MateriaResumo[]; proximo: string | null };
 
 export type FiltroMaterias = {
@@ -54,4 +65,6 @@ export interface PortalData {
   materias(filtro: FiltroMaterias): Promise<Pagina>;
   cidades(): Promise<Ref[]>;
   editorias(): Promise<Ref[]>;
+  /** Vazio quando a API falha: anúncio nunca derruba a notícia. */
+  anuncios(): Promise<Anuncio[]>;
 }

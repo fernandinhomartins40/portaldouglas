@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { eq } from 'drizzle-orm';
 import { schema } from '@pd/db';
-import { ErroApi, Home, ListaMaterias, Materia } from '@pd/shared';
+import { Anuncio, ErroApi, Home, ListaMaterias, Materia } from '@pd/shared';
 import { criarMateria, horasAtras, preparar } from './ajuda.js';
 
 let t: Awaited<ReturnType<typeof preparar>>;
@@ -28,6 +29,14 @@ describe('saúde, cidades e editorias', () => {
     const editorias = (await get('/api/public/editorias')).json();
     expect(editorias).toHaveLength(12);
     expect(editorias[0].slug).toBe('plantao-policial');
+  });
+
+  it('lista só os anúncios ativos', async () => {
+    await t.db.update(schema.anuncios).set({ ativo: false }).where(eq(schema.anuncios.slug, 'dubena-faixa'));
+    const lista = Anuncio.array().parse((await get('/api/public/anuncios')).json());
+    expect(lista[0]!.slug).toBe('prefeitura-laranjal-faixa');
+    expect(lista.some((a) => a.posicao === 'lateral')).toBe(true);
+    expect(lista.some((a) => a.slug === 'dubena-faixa')).toBe(false);
   });
 
   it('rota inexistente responde no formato único de erro', async () => {
@@ -82,13 +91,15 @@ describe('home', () => {
   it('filtra por cidade e agrupa por cidade', async () => {
     const pal = await criarMateria(t.db, { cidade: 'palmital', publicadaEm: horasAtras(1) });
     const pit = await criarMateria(t.db, { cidade: 'pitanga', publicadaEm: horasAtras(2) });
-    for (let i = 0; i < 5; i++) await criarMateria(t.db, { cidade: 'pitanga', publicadaEm: horasAtras(3 + i) });
+    for (let i = 0; i < 9; i++) await criarMateria(t.db, { cidade: 'pitanga', publicadaEm: horasAtras(3 + i) });
     await criarMateria(t.db, { cidade: null, publicadaEm: horasAtras(1) });
+    await criarMateria(t.db, { cidade: 'laranjal', patrocinada: true });
+    await criarMateria(t.db, { cidade: 'laranjal', editoria: 'falecimentos' });
 
     const geral = Home.parse((await get('/api/public/home')).json());
     expect(geral.porCidade.map((g) => [g.cidade.slug, g.materias.length])).toEqual([
       ['palmital', 1],
-      ['pitanga', 4],
+      ['pitanga', 9],
     ]);
 
     const soPitanga = Home.parse((await get('/api/public/home?cidade=pitanga')).json());

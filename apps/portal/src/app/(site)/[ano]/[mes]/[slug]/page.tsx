@@ -2,12 +2,13 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
+import { CapaVideo } from '@/components/CapaVideo';
 import { Capa, Publicidade } from '@/components/Moldura';
 import { dados, type Materia } from '@/data';
 import {
   NOME_SITE,
   WHATSAPP_REDACAO,
-  dividirCorpo,
+  dividirCorpo, separarVideo,
   duracaoAudio,
   linkWhatsApp,
   partesDaMateria,
@@ -82,7 +83,8 @@ export default async function PaginaMateria({ params }: Props) {
     .filter((r) => r.id !== m.id && !r.patrocinada)
     .slice(0, 4);
   // corpoHtml chega sanitizado pela API (importador do Blogger / painel); aqui só é exibido.
-  const [antes, depois] = dividirCorpo(m.corpoHtml);
+  const { video, chamada, corpo } = separarVideo(m.corpoHtml);
+  const [antes, depois] = dividirCorpo(corpo);
   const atualizada = m.atualizadaEm !== m.publicadaEm;
   const urgente = m.plantao || m.editoria.slug === 'plantao-policial';
 
@@ -103,7 +105,13 @@ export default async function PaginaMateria({ params }: Props) {
             </>
           )}
         </p>
-        {m.capaUrl && <Capa src={m.capaUrl} className="capa" prioridade />}
+        {video ? (
+          <CapaVideo video={video} chamada={chamada}>
+            <Capa src={m.capaUrl} className="capa" prioridade />
+          </CapaVideo>
+        ) : (
+          m.capaUrl && <Capa src={m.capaUrl} className="capa" prioridade />
+        )}
         {/* Só a interface: o áudio por IA entra numa próxima etapa. */}
         <button type="button" className="botao contorno ouvir" disabled aria-describedby="ouvir-nota">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">

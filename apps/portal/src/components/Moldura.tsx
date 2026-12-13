@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import type { Ref } from '@/data';
+import { dados, type Anuncio, type Ref } from '@/data';
 import { WHATSAPP_REDACAO, dataPorExtenso, linkWhatsApp } from '@/lib/formato';
 import { MenuEditorias } from './MenuEditorias';
 import { SeletorCidade } from './SeletorCidade';
@@ -51,26 +51,84 @@ export function Rodape() {
   );
 }
 
-export function Publicidade({ formato }: { formato: '300' | 'faixa' }) {
+function Banner({ anuncio: a }: { anuncio: Anuncio }) {
+  const imagem = <img src={a.imagemUrl} alt={a.texto} width={a.largura} height={a.altura} loading="lazy" decoding="async" />;
+  return a.link ? (
+    <a href={a.link} rel="sponsored">
+      {imagem}
+    </a>
+  ) : (
+    imagem
+  );
+}
+
+const minutoAtual = () => Math.floor(Date.now() / 60_000);
+
+/** Anúncios da posição, em rodízio por minuto: todos aparecem o mesmo tempo. Sem anúncio, oferece o espaço. */
+export async function Publicidade({ formato }: { formato: '300' | 'faixa' }) {
+  const posicao = formato === 'faixa' ? 'faixa' : 'lateral';
+  const lista = (await dados.anuncios()).filter((a) => a.posicao === posicao);
+  const inicio = lista.length ? minutoAtual() % lista.length : 0;
+  const vez = [...lista.slice(inicio), ...lista.slice(0, inicio)].slice(0, formato === 'faixa' ? 1 : 3);
   return (
     <aside className="publi" aria-label="Publicidade">
       <p className="publi-rotulo">Publicidade</p>
-      <div className={`publi-espaco publi-${formato}`}>
-        <span>
-          Espaço disponível para o seu anúncio. <a href={linkAnuncie()}>Anuncie aqui</a>
-        </span>
-      </div>
+      {vez.length > 0 ? (
+        <div className="publi-banners">
+          {vez.map((a) => (
+            <Banner key={a.slug} anuncio={a} />
+          ))}
+        </div>
+      ) : (
+        <div className={`publi-espaco publi-${formato}`}>
+          <span>
+            Espaço disponível para o seu anúncio. <a href={linkAnuncie()}>Anuncie aqui</a>
+          </span>
+        </div>
+      )}
     </aside>
   );
 }
 
+/** Todos os patrocinadores em faixa, lado a lado. */
+export async function Patrocinadores() {
+  const faixas = (await dados.anuncios()).filter((a) => a.posicao === 'faixa');
+  if (faixas.length === 0) return null;
+  return (
+    <section aria-labelledby="patrocinadores" className="ofertas">
+      <div className="ofertas-topo">
+        <h2 id="patrocinadores" className="hl">
+          Quem apoia o portal
+        </h2>
+        <p className="publi-rotulo">Publicidade</p>
+      </div>
+      <div className="patrocinadores-grade">
+        {faixas.map((a) => (
+          <Banner key={a.slug} anuncio={a} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 /** Capa da matéria ou o cinza do esboço quando não há foto. */
-export function Capa({ src, className = '', prioridade = false }: { src: string | null; className?: string; prioridade?: boolean }) {
+export function Capa({
+  src,
+  className = '',
+  prioridade = false,
+  largura = 1600,
+}: {
+  src: string | null;
+  className?: string;
+  prioridade?: boolean;
+  /** Largura pedida ao servidor de imagens do Blogger: cartão pequeno não baixa foto de 1600 px. */
+  largura?: number;
+}) {
   if (!src) return <div className={`pic ${className}`} aria-hidden="true" />;
   // A capa ilustra o título ao lado; alt vazio evita repetir o título no leitor de tela.
   return (
     <img
-      src={src}
+      src={src.replace('/w1600/', `/w${largura}/`)}
       alt=""
       className={`pic ${className}`}
       loading={prioridade ? 'eager' : 'lazy'}

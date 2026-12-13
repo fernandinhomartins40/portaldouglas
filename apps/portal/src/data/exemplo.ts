@@ -104,5 +104,9 @@ export function criarDadosExemplo(): PortalData {
     async editorias() {
       return editoriasExemplo;
     },
+
+    async anuncios() {
+      return [];
+    },
   };
 }

@@ -21,3 +21,6 @@ Thumbs.db
 
 # notas do acordo comercial: só local (o repositório é público)
 docs/PLANO.md
+
+# Gerado pelo "next dev"
+apps/portal/AGENTS.md

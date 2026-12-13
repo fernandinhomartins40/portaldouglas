@@ -85,6 +85,14 @@ describe('dados pela API', () => {
     expect(f).toHaveBeenCalledTimes(2);
   });
 
+  it('anúncio fora do ar não derruba a página', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    stub(500);
+    expect(await criarDadosHttp('http://x').anuncios()).toEqual([]);
+    stub(404);
+    expect(await criarDadosHttp('http://x').anuncios()).toEqual([]);
+  });
+
   it('devolve null em 404 da matéria e erro nos outros casos', async () => {
     stub(404);
     expect(await criarDadosHttp('http://x').materia('2026', '12', 'a')).toBeNull();

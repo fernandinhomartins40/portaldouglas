@@ -31,7 +31,7 @@ export function PaginaLista({
             {pagina.itens.map((m) => (
               <li key={m.id} className="cartao item-lista">
                 <Link href={m.url}>
-                  <Capa src={m.capaUrl} />
+                  <Capa src={m.capaUrl} largura={400} />
                   <div>
                     {m.patrocinada && <p className="publi-rotulo">Informação publicitária</p>}
                     <h2 className="hl">{m.titulo}</h2>

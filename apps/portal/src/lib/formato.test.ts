@@ -6,6 +6,7 @@ import {
   linkWhatsApp,
   partesDaMateria,
   quando,
+  separarVideo,
   rotuloHora,
   urlAbsoluta,
 } from './formato';
@@ -72,5 +73,33 @@ describe('corpo da matéria', () => {
   it('estima o áudio', () => {
     expect(duracaoAudio('<p>' + 'palavra '.repeat(250) + '</p>')).toBe('1 min 40 s');
     expect(duracaoAudio('<p>oi</p>')).toBe('10 s');
+  });
+});
+
+describe('separarVideo', () => {
+  const yt = '<iframe allowfullscreen height="266" src="https://www.youtube.com/embed/abc" width="320"></iframe>';
+
+  it('leva o vídeo e o título dele para a capa', () => {
+    const html = `<h3>Outro título</h3><p>Texto</p><h3><i><span>Assista a entrevista:</span></i></h3><div><div>${yt}</div></div><p>Fim</p>`;
+    expect(separarVideo(html)).toEqual({
+      video: 'https://www.youtube.com/embed/abc?autoplay=1',
+      chamada: 'Assista a entrevista',
+      corpo: '<h3>Outro título</h3><p>Texto</p><div><div></div></div><p>Fim</p>',
+    });
+  });
+
+  it('serve o player do Blogger e não apaga título que não é do vídeo', () => {
+    const r = separarVideo('<h3>Trânsito normal</h3><iframe src="https://www.blogger.com/video.g?token=a&amp;b=1"></iframe>');
+    expect(r).toEqual({
+      video: 'https://www.blogger.com/video.g?token=a&b=1&autoplay=1',
+      chamada: 'Assistir ao vídeo',
+      corpo: '<h3>Trânsito normal</h3>',
+    });
+  });
+
+  it('só tira o primeiro vídeo e ignora outros iframes', () => {
+    expect(separarVideo(yt + yt).corpo).toBe(yt);
+    const mapa = '<iframe src="https://www.google.com/maps/embed"></iframe>';
+    expect(separarVideo(mapa)).toEqual({ video: null, chamada: '', corpo: mapa });
   });
 });

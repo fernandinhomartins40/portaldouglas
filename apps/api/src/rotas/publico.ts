@@ -6,6 +6,7 @@ import {
   ConsultaHome,
   ConsultaMaterias,
   ParamsMateria,
+  type Anuncio,
   type Cidade,
   type Home,
   type ListaMaterias,
@@ -14,14 +15,15 @@ import {
 } from '@pd/shared';
 import { ErroHttp, validar } from '../erros.js';
 
-const { materias, cidades, editorias, usuarios } = schema;
+const { anuncios, materias, cidades, editorias, usuarios } = schema;
 
 const HORA = 60 * 60_000;
 export const JANELA_PLANTAO_MS = 6 * HORA;
 export const JANELA_LINHA_DO_DIA_MS = 36 * HORA;
 const MAX_LINHA_DO_DIA = 100;
 const DESTAQUES = 4;
-const POR_CIDADE = 4;
+/** Sobra para o portal tirar as que já estão na manchete e nos destaques. */
+const POR_CIDADE = 9;
 const FALECIMENTOS = 6;
 /** Blogger não tem autor real: todo post sai como "Palmital". */
 const AUTOR_PADRAO = 'Redação Portal Douglas';
@@ -142,7 +144,7 @@ export async function montarHome(db: BancoDados, agora: Date, cidadeSlug?: strin
   };
 }
 
-/** As N mais novas de cada cidade; cidades ordenadas pela matéria mais recente. */
+/** As N notícias mais novas de cada cidade (sem publicidade nem falecimentos); cidades ordenadas pela matéria mais recente. */
 async function montarPorCidade(db: BancoDados, agora: Date, doCidade?: SQL): Promise<Home['porCidade']> {
   const ranking = db
     .select({
@@ -150,7 +152,8 @@ async function montarPorCidade(db: BancoDados, agora: Date, doCidade?: SQL): Pro
       posicao: sql<number>`row_number() over (partition by ${materias.cidadeId} order by ${materias.publicadaEm} desc, ${materias.id} desc)`.as('posicao'),
     })
     .from(materias)
-    .where(publicadas(agora, doCidade, isNotNull(materias.cidadeId)))
+    .innerJoin(editorias, eq(editorias.id, materias.editoriaId))
+    .where(publicadas(agora, doCidade, isNotNull(materias.cidadeId), eq(materias.patrocinada, false), ne(editorias.slug, 'falecimentos')))
     .as('ranking');
   const linhas = await db
     .select({ ...colunasResumo, uf: cidades.uf })
@@ -224,6 +227,23 @@ export function rotasPublicas(app: FastifyInstance, db: BancoDados): void {
   // Ordem de cadastro: Palmital e vizinhas primeiro, como no seed.
   app.get('/api/public/cidades', async (): Promise<Cidade[]> =>
     db.select({ slug: cidades.slug, nome: cidades.nome, uf: cidades.uf }).from(cidades).orderBy(asc(cidades.id)),
+  );
+
+  app.get('/api/public/anuncios', async (): Promise<Anuncio[]> =>
+    db
+      .select({
+        slug: anuncios.slug,
+        anunciante: anuncios.anunciante,
+        texto: anuncios.texto,
+        imagemUrl: anuncios.imagemUrl,
+        largura: anuncios.largura,
+        altura: anuncios.altura,
+        link: anuncios.link,
+        posicao: anuncios.posicao,
+      })
+      .from(anuncios)
+      .where(eq(anuncios.ativo, true))
+      .orderBy(asc(anuncios.ordem), asc(anuncios.id)),
   );
 
   app.get('/api/public/editorias', async () =>

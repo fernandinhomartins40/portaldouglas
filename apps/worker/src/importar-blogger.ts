@@ -75,8 +75,11 @@ export function criarImportadorBlogger(opcoes: OpcoesImportacao = {}): Processad
               publicadaEm: sql`excluded.publicada_em`,
               atualizadaEm: sql`excluded.atualizada_em`,
             },
-            // Só quando o post mudou no Blogger; assim uma edição feita no portal não é desfeita à toa.
-            setWhere: sql`${materias.atualizadaEm} < excluded.atualizada_em`,
+            // Data igual = ninguém mexeu no portal (editar aqui avança atualizada_em): regrava se a regra de importação
+            // mudou. Data mais nova aqui = edição do portal, que não é desfeita.
+            setWhere: sql`${materias.atualizadaEm} <= excluded.atualizada_em and
+              (${materias.atualizadaEm}, ${materias.titulo}, ${materias.resumo}, ${materias.corpoHtml}, ${materias.capaUrl}, ${materias.cidadeId}, ${materias.editoriaId})
+              is distinct from (excluded.atualizada_em, excluded.titulo, excluded.resumo, excluded.corpo_html, excluded.capa_url, excluded.cidade_id, excluded.editoria_id)`,
           })
           .returning({ novo: sql<boolean>`(xmax = 0)` });
         const inseridos = gravadas.filter((g) => g.novo).length;

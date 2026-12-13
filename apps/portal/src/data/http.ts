@@ -1,4 +1,4 @@
-import type { FiltroMaterias, Home, Materia, Pagina, PortalData, Ref } from './tipos';
+import type { Anuncio, FiltroMaterias, Home, Materia, Pagina, PortalData, Ref } from './tipos';
 
 export class ErroApi extends Error {
   constructor(
@@ -48,5 +48,13 @@ export function criarDadosHttp(
       ),
     cidades: () => obrigatorio<Ref[]>('/api/public/cidades'),
     editorias: () => obrigatorio<Ref[]>('/api/public/editorias'),
+    anuncios: () =>
+      get<Anuncio[]>('/api/public/anuncios').then(
+        (l) => l ?? [],
+        (erro) => {
+          console.error('anúncios indisponíveis', erro);
+          return [];
+        },
+      ),
   };
 }

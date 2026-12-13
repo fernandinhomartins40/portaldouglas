@@ -510,29 +510,108 @@ summary:focus-visible {
   min-height: 90px;
 }
 
+/* A arte aparece inteira, na proporção dela e sem esticar além do tamanho original. */
+.publi-banners {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+}
+.publi-banners img,
+.patrocinadores-grade img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.patrocinadores-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  gap: 16px;
+  align-items: center;
+}
+
 .por-cidade {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 40px;
 }
-.por-cidade > h2 {
+.bloco-cidade {
+  padding-top: 14px;
+  border-top: 4px solid var(--azul);
+}
+.bloco-cidade-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: 16px;
+  margin-bottom: 12px;
+}
+.bloco-cidade-topo h2 {
   margin: 0;
   font-size: 30px;
 }
-.por-cidade-grade {
+.bloco-cidade-grade {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
 }
-.bloco-cidade {
-  padding: 20px;
-  border-top: 4px solid var(--azul);
+.cidade-maior h3 {
+  font-size: 28px;
 }
-.bloco-cidade h3 {
-  margin: 0 0 4px;
+.cidade-maior .sum {
+  margin: 10px 0 0;
+  font-size: 16px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+.cidade-menores {
+  display: grid;
+  gap: 20px;
+}
+.cidade-menor {
+  overflow: hidden;
+}
+.cidade-menor a {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 42% minmax(0, 1fr);
+}
+.cidade-menor .pic {
+  height: 100%;
+  min-height: 130px;
+  aspect-ratio: 16 / 10;
+}
+.cidade-menor a > div:last-child {
+  padding: 14px 18px;
+  align-self: center;
+}
+.cidade-menor h3 {
+  margin: 0 0 6px;
   font-size: 19px;
-  font-weight: 800;
+  line-height: 1.18;
 }
+.cidade-menor time {
+  font-size: 13px;
+  color: var(--texto-2);
+}
+.outras-cidades {
+  padding: 20px;
+}
+.outras-cidades h2 {
+  margin: 0 0 12px;
+  font-size: 19px;
+}
+.outras-cidades ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .lista-links {
   list-style: none;
   margin: 0;
@@ -806,6 +885,56 @@ summary:focus-visible {
   aspect-ratio: 16 / 10;
   border-radius: 6px;
 }
+.capa-video {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+.capa-play {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 88px;
+  height: 88px;
+  display: grid;
+  place-items: center;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--azul);
+  color: #fff;
+}
+.capa-video:hover .capa-play {
+  background: var(--azul-escuro);
+}
+.capa-chamada {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  max-width: calc(100% - 24px);
+  padding: 8px 14px;
+  border-radius: 6px;
+  background: var(--azul-escuro);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+}
+.capa-por-cima {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.capa-player {
+  display: block;
+  width: 100%;
+  border: 0;
+  background: #000;
+}
 .ouvir {
   width: 100%;
 }
@@ -823,10 +952,16 @@ summary:focus-visible {
 .corpo p {
   margin: 0 0 1em;
 }
-.corpo img,
-.corpo iframe {
+.corpo img {
   max-width: 100%;
   height: auto;
+}
+.corpo iframe {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 0;
 }
 .corpo a {
   color: var(--azul);
@@ -910,7 +1045,7 @@ summary:focus-visible {
   .ofertas-grade {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .por-cidade-grade {
+  .bloco-cidade-grade {
     grid-template-columns: minmax(0, 1fr);
   }
   .pagina-lista {
@@ -987,9 +1122,18 @@ summary:focus-visible {
   .manchete .sum {
     font-size: 16px;
   }
-  .por-cidade > h2,
+  .bloco-cidade-topo h2,
   .chamada-app h2 {
     font-size: 26px;
+  }
+  .cidade-maior h3 {
+    font-size: 23px;
+  }
+  .cidade-menor a > div:last-child {
+    padding: 10px 12px;
+  }
+  .cidade-menor h3 {
+    font-size: 16px;
   }
   .chamada-app,
   .ofertas,

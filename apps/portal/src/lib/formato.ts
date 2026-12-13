@@ -75,3 +75,24 @@ export function dividirCorpo(html: string, depoisDe = 2): [string, string] {
   const corte = pos + '</p>'.length;
   return [html.slice(0, corte), html.slice(corte)];
 }
+
+const IFRAME = /<iframe\b[^>]*\bsrc="(https:\/\/(?:www\.)?(?:youtube\.com|youtube-nocookie\.com|blogger\.com)\/[^"]+)"[^>]*>\s*<\/iframe>/i;
+/** Título colado no vídeo ("Assista a entrevista:"), só com tags de bloco entre os dois. */
+const TITULO_ANTES = /<h([1-6])\b[^>]*>((?:(?!<h[1-6]\b)[\s\S])*?)<\/h\1>(?:\s|&nbsp;|<(?!img\b|iframe\b)[^>]+>)*$/i;
+
+/** Tira do corpo o primeiro vídeo (YouTube ou Blogger), que passa a tocar na foto de destaque. */
+export function separarVideo(html: string): { video: string | null; chamada: string; corpo: string } {
+  const m = IFRAME.exec(html);
+  if (!m) return { video: null, chamada: '', corpo: html };
+  let antes = html.slice(0, m.index);
+  let chamada = 'Assistir ao vídeo';
+  const titulo = TITULO_ANTES.exec(antes);
+  const texto = titulo?.[2]!.replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').trim().replace(/:$/, '') ?? '';
+  if (titulo && /^(assista|veja|confira)(?!\p{L})/iu.test(texto) && texto.length <= 120) {
+    if (texto.includes(' ') && !texto.includes('&')) chamada = texto;
+    antes = antes.slice(0, titulo.index) + titulo[0].slice(titulo[0].toLowerCase().indexOf(`</h${titulo[1]}>`) + 5);
+  }
+  const video = new URL(m[1]!.replace(/&amp;/g, '&'));
+  video.searchParams.set('autoplay', '1');
+  return { video: video.href, chamada, corpo: antes + html.slice(m.index + m[0].length) };
+}
