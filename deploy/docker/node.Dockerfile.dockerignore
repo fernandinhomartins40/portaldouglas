@@ -1,0 +1,20 @@
+# Ignore usado SÓ pelo build deste Dockerfile (BuildKit). Nada de segredo,
+# dependência local ou artefato no contexto.
+.git
+.claude
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/coverage
+**/*.log
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+docs
+deploy
+infra
+.github
