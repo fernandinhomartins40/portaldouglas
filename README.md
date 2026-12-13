@@ -1,6 +1,6 @@
 # Portal Douglas
 
-Portal de notícias de Palmital-PR e região. Plano em [docs/PLANO.md](docs/PLANO.md), divisão do trabalho e contrato público em [docs/AGENTES.md](docs/AGENTES.md).
+Portal de notícias de Palmital-PR e região. Divisão do trabalho e contrato público em [docs/AGENTES.md](docs/AGENTES.md).
 
 Monorepo pnpm 10 + Turborepo, Node 22+.
 

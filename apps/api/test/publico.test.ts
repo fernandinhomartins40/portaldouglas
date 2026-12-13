@@ -24,7 +24,7 @@ describe('saúde, cidades e editorias', () => {
   it('lista as 14 cidades e as 12 editorias em ordem', async () => {
     const cidades = (await get('/api/public/cidades')).json();
     expect(cidades).toHaveLength(14);
-    expect(cidades[0]).toEqual({ slug: 'boa-ventura-de-sao-roque', nome: 'Boa Ventura de São Roque', uf: 'PR' });
+    expect(cidades[0]).toEqual({ slug: 'palmital', nome: 'Palmital', uf: 'PR' });
     const editorias = (await get('/api/public/editorias')).json();
     expect(editorias).toHaveLength(12);
     expect(editorias[0].slug).toBe('plantao-policial');

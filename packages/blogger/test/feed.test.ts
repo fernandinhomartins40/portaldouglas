@@ -58,11 +58,14 @@ describe('lerFeed', () => {
   });
 
   it('limita requisições por segundo', async () => {
+    // Relógio parado: o resultado não depende da velocidade da máquina.
+    vi.useFakeTimers({ toFake: ['Date'] });
     const esperas: number[] = [];
     const { fn } = fetchFalso();
     for await (const _ of lerFeed({ fetch: fn, esperar: async (ms) => void esperas.push(ms), porPagina: 50, reqPorSegundo: 1 })) { /* lê tudo */ }
     expect(esperas.length).toBeGreaterThanOrEqual(3);
-    for (const ms of esperas) expect(ms).toBeGreaterThan(900);
+    for (const ms of esperas) expect(ms).toBe(1000);
+    vi.useRealTimers();
   });
 });
 
