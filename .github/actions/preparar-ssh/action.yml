@@ -1,0 +1,89 @@
+# =============================================================================
+# Prepara o SSH do runner para a VPS: chave de deploy (secret VPS_SSH_KEY) e
+# chave de host FIXADA no repositório (.github/vps_known_hosts), conferida
+# contra a variável VPS_HOST_FINGERPRINT. Modelo: fuseaprova.
+#
+# - grava a chave privada em ~/.ssh/pd_deploy (0600), sem eco no log;
+# - ABORTA se a impressão SHA256 de .github/vps_known_hosts não bater;
+# - cria o host `vps` no ~/.ssh/config: só chave, StrictHostKeyChecking yes;
+# - primeiro contato numa tentativa só, com limite de 3 min (a Hostinger
+#   filtra IPs de alguns runners: "Re-run all jobs" troca de runner).
+# =============================================================================
+name: Preparar SSH da VPS
+description: chave de deploy + known_hosts fixado + primeiro contato com a VPS
+inputs:
+  host:
+    description: IP da VPS (vars.VPS_HOST)
+    required: true
+  usuario:
+    description: Usuário SSH (vars.VPS_USER)
+    required: true
+  impressao:
+    description: Impressão SHA256 da chave ed25519 do host (vars.VPS_HOST_FINGERPRINT)
+    required: true
+  chave:
+    description: Chave privada de deploy (secrets.VPS_SSH_KEY)
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Instalar a chave e fixar a chave de host
+      shell: bash
+      env:
+        VPS_HOST: ${{ inputs.host }}
+        VPS_USER: ${{ inputs.usuario }}
+        VPS_HOST_FINGERPRINT: ${{ inputs.impressao }}
+        CHAVE: ${{ inputs.chave }}
+      run: |
+        set -euo pipefail
+        [ -n "${CHAVE:-}" ] || { echo "::error title=Secret ausente::Crie a secret VPS_SSH_KEY (Settings > Secrets and variables > Actions)."; exit 1; }
+        [[ "${VPS_HOST:-}" =~ ^[0-9.]+$ ]] || { echo "::error title=Variável ausente::Defina a variável VPS_HOST (IP da VPS)."; exit 1; }
+        [[ "${VPS_USER:-}" =~ ^[a-z_][a-z0-9_-]*$ ]] || { echo "::error title=Variável ausente::Defina a variável VPS_USER (ex.: root)."; exit 1; }
+        [[ "${VPS_HOST_FINGERPRINT:-}" =~ ^SHA256:[A-Za-z0-9+/]{43}$ ]] || { echo "::error title=Variável ausente::Defina VPS_HOST_FINGERPRINT (SHA256:... da chave ed25519 do host)."; exit 1; }
+        install -d -m 700 ~/.ssh
+        ( umask 077; printf '%s\n' "$CHAVE" | tr -d '\r' > ~/.ssh/pd_deploy )
+        ssh-keygen -y -f ~/.ssh/pd_deploy >/dev/null 2>&1 \
+          || { echo "::error title=Chave inválida::VPS_SSH_KEY não é uma chave privada OpenSSH válida (ou tem senha)."; exit 1; }
+
+        KH="$GITHUB_WORKSPACE/.github/vps_known_hosts"
+        recebida="$(grep -v '^#' "$KH" | ssh-keygen -lf - -E sha256 2>/dev/null | awk '$4 == "(ED25519)" {print $2}' | head -n 1 || true)"
+        if [ "$recebida" != "$VPS_HOST_FINGERPRINT" ]; then
+          echo "::error title=Chave de host diferente::.github/vps_known_hosts tem '${recebida:-nada}', mas VPS_HOST_FINGERPRINT é '$VPS_HOST_FINGERPRINT'. Nada foi enviado. Veja deploy/README.md."
+          exit 1
+        fi
+        grep -v '^#' "$KH" > ~/.ssh/known_hosts
+        chmod 600 ~/.ssh/known_hosts
+
+        cat > ~/.ssh/config <<EOF
+        Host vps
+          HostName $VPS_HOST
+          User $VPS_USER
+          Port 22
+          IdentityFile ~/.ssh/pd_deploy
+          IdentitiesOnly yes
+          PasswordAuthentication no
+          KbdInteractiveAuthentication no
+          PreferredAuthentications publickey
+          BatchMode yes
+          StrictHostKeyChecking yes
+          UserKnownHostsFile ~/.ssh/known_hosts
+          HostKeyAlgorithms ssh-ed25519
+          ConnectTimeout 30
+          ServerAliveInterval 30
+          ServerAliveCountMax 10
+          LogLevel ERROR
+        EOF
+        chmod 600 ~/.ssh/config
+        echo "chave de host conferida: $recebida"
+
+    - name: Primeiro contato (uma tentativa, 3 min)
+      shell: bash
+      run: |
+        set -euo pipefail
+        codigo=0
+        timeout 180 ssh vps 'echo "conectado em $(hostname) como $(whoami)"' || codigo=$?
+        case "$codigo" in
+          0) ;;
+          124) echo "::error title=VPS inacessível::SSH não terminou em 3 min. Use 'Re-run all jobs' (outro runner, outro IP)."; exit 1 ;;
+          *) echo "::error title=Falha no SSH::ssh saiu com código $codigo. 'Permission denied (publickey)' = a chave pública não está no authorized_keys. 'Host key verification failed' = a VPS apresentou outra chave de host."; exit 1 ;;
+        esac

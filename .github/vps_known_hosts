@@ -1,0 +1,4 @@
+# Chave de host ed25519 da VPS do Portal Douglas (uma linha "IP ssh-ed25519 AAAA...").
+# Ainda vazio: a VPS não foi escolhida. Passo a passo em deploy/README.md
+# ("Fixar a chave de host"). A impressão SHA256 desta linha vai na variável
+# VPS_HOST_FINGERPRINT; o workflow aborta se as duas não baterem.
