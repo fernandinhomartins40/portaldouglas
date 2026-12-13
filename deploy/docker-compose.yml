@@ -1,0 +1,289 @@
+# =============================================================================
+# Portal Douglas: produção na VPS compartilhada (Docker Compose)
+#
+# Esta pasta (deploy/) vai por rsync para /root/portaldouglas/deploy na VPS.
+# Lá ela tem também o .env (criado pelo deploy.sh; nunca vai para o git e o
+# rsync não o apaga). As imagens vêm do GHCR por DIGEST (repo@sha256:...):
+#   PD_API_IMAGE, PD_WORKER_IMAGE, PD_PORTAL_IMAGE
+# O deploy.sh grava as atuais no .env, então `docker compose ps/logs/exec`
+# funcionam a qualquer momento a partir desta pasta.
+#
+# Convivência com os outros projetos da VPS (fusai 3500, fuseaprova 3600...):
+# - nome de projeto, containers, rede e volumes com prefixo portaldouglas-;
+# - limites de memória/CPU em todos os serviços;
+# - portas SÓ em 127.0.0.1 (o TLS e as portas 80/443 são do nginx do HOST,
+#   site em infra/nginx/portaldouglas.com):
+#     portal  127.0.0.1:${PD_PORTA_PORTAL:-3900}
+#     api     127.0.0.1:${PD_PORTA_API:-3901}   (réplica 1)
+#     api2    127.0.0.1:${PD_PORTA_API2:-3902}  (réplica 2)
+#   O nginx do host balanceia entre as duas réplicas; o deploy.sh troca uma
+#   de cada vez, e a outra segue atendendo.
+# - postgres e redis não publicam porta nenhuma.
+# =============================================================================
+
+name: portaldouglas
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-env-file: &env-file
+  - path: .env
+    required: true
+
+x-app-env: &app-env
+  TZ: America/Sao_Paulo
+  NODE_ENV: production
+  REDIS_URL: redis://redis:6379
+  # Caminho DENTRO do container (no host: /root/portaldouglas/midia, servido
+  # direto pelo nginx do host em /midia/).
+  MIDIA_DIR: /srv/pd/midia
+
+services:
+  # ---------------------------------------------------------------------------
+  postgres:
+    image: postgres:16-bookworm
+    container_name: portaldouglas-postgres
+    restart: unless-stopped
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=768MB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=64MB
+      - -c
+      - max_connections=60
+      - -c
+      - max_wal_size=1GB
+    env_file: *env-file
+    environment:
+      TZ: America/Sao_Paulo
+      PGTZ: America/Sao_Paulo
+      POSTGRES_INITDB_ARGS: --encoding=UTF8
+      # POSTGRES_USER, POSTGRES_PASSWORD e POSTGRES_DB vêm do .env
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    shm_size: 256mb
+    networks: [interna]
+    healthcheck:
+      # -h 127.0.0.1 evita "pronto" durante o initdb (que só ouve o socket).
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 60s
+      start_interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+    mem_limit: 1g
+    cpus: "1.0"
+    pids_limit: 256
+    logging: *logging
+
+  # ---------------------------------------------------------------------------
+  redis:
+    image: redis:7-bookworm
+    container_name: portaldouglas-redis
+    restart: unless-stopped
+    # BullMQ exige noeviction: uma chave de job removida por falta de memória perde o job.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "192mb", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redisdata:/data
+    networks: [interna]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 60s
+      start_interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 60s
+    mem_limit: 256m
+    cpus: "0.5"
+    pids_limit: 128
+    logging: *logging
+
+  # ---------------------------------------------------------------------------
+  # Migrações Drizzle com a imagem NOVA da api. Perfil `ferramentas`: o
+  # `up -d` não roda isto; quem roda é o deploy.sh, depois do backup.
+  #   Manual: docker compose run --rm migrate
+  #   Seed:   docker compose run --rm migrate pnpm --filter @pd/db run seed
+  migrate:
+    image: ${PD_API_IMAGE:?defina PD_API_IMAGE (o deploy.sh grava no .env)}
+    profiles: [ferramentas]
+    restart: "no"
+    env_file: *env-file
+    environment:
+      <<: *app-env
+    command: ["pnpm", "--filter", "@pd/db", "run", "migrate"]
+    networks: [interna]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 512m
+    logging: *logging
+
+  # ---------------------------------------------------------------------------
+  # Duas réplicas da API. Estado compartilhado (sessões, limites) fica no
+  # Postgres/Redis. O alias api-interna junta as duas na rede interna (DNS em
+  # rodízio) para o portal chamar a API sem sair pela internet.
+  api: &api
+    image: ${PD_API_IMAGE:?defina PD_API_IMAGE (o deploy.sh grava no .env)}
+    container_name: portaldouglas-api
+    restart: unless-stopped
+    init: true
+    env_file: *env-file
+    environment:
+      <<: *app-env
+      HOST: 0.0.0.0
+      PORT: "3000"
+      NODE_OPTIONS: --max-old-space-size=384
+    volumes:
+      - ${PD_MIDIA_HOST:-/root/portaldouglas/midia}:/srv/pd/midia
+    ports:
+      - "127.0.0.1:${PD_PORTA_API:-3901}:3000"
+    networks:
+      interna:
+        aliases: [api-interna]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/saude').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      start_interval: 3s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    stop_grace_period: 30s
+    mem_limit: 512m
+    cpus: "0.75"
+    pids_limit: 256
+    logging: *logging
+
+  api2:
+    <<: *api
+    container_name: portaldouglas-api-2
+    ports:
+      - "127.0.0.1:${PD_PORTA_API2:-3902}:3000"
+
+  # ---------------------------------------------------------------------------
+  worker:
+    image: ${PD_WORKER_IMAGE:?defina PD_WORKER_IMAGE (o deploy.sh grava no .env)}
+    container_name: portaldouglas-worker
+    restart: unless-stopped
+    init: true
+    env_file: *env-file
+    environment:
+      <<: *app-env
+      NODE_OPTIONS: --max-old-space-size=384
+    volumes:
+      - ${PD_MIDIA_HOST:-/root/portaldouglas/midia}:/srv/pd/midia
+    networks: [interna]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      # Sem HTTP: saudável = o processo `node .../dist/index.js` vivo.
+      # O [x] impede o grep de achar a própria linha de comando.
+      test: ["CMD-SHELL", "grep -qa 'apps/worker/dist/inde[x]\\.js' /proc/[0-9]*/cmdline 2>/dev/null"]
+      interval: 60s
+      start_interval: 5s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    # SIGTERM -> os jobs em andamento terminam antes de o container parar.
+    stop_grace_period: 60s
+    mem_limit: 512m
+    cpus: "0.75"
+    pids_limit: 256
+    logging: *logging
+
+  # ---------------------------------------------------------------------------
+  portal:
+    image: ${PD_PORTAL_IMAGE:?defina PD_PORTAL_IMAGE (o deploy.sh grava no .env)}
+    container_name: portaldouglas-portal
+    restart: unless-stopped
+    init: true
+    environment:
+      TZ: America/Sao_Paulo
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      PORT: "3001"
+      NODE_OPTIONS: --max-old-space-size=384
+      # SSR busca a API pela rede interna (as duas réplicas).
+      PD_API_URL: http://api-interna:3000
+      SITE_URL: ${SITE_URL:-https://portaldouglas.com}
+    ports:
+      - "127.0.0.1:${PD_PORTA_PORTAL:-3900}:3001"
+    networks: [interna]
+    depends_on:
+      api:
+        condition: service_started
+    healthcheck:
+      # robots.txt não depende da API: uma API fora do ar não marca o portal como doente.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/robots.txt').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      start_interval: 3s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    stop_grace_period: 20s
+    mem_limit: 512m
+    cpus: "1.0"
+    pids_limit: 256
+    logging: *logging
+
+  # ---------------------------------------------------------------------------
+  # Backup diário do Postgres (03:30 de Brasília) com teste de restauração.
+  # Mesma imagem do postgres (sem download extra). Os dumps ficam no host em
+  # /root/portaldouglas/backups/diario, fora do volume do banco.
+  #   Agora: docker compose exec backup sh /opt/backup/backup.sh agora
+  backup:
+    image: postgres:16-bookworm
+    container_name: portaldouglas-backup
+    restart: unless-stopped
+    user: "999:999"
+    entrypoint: ["sh", "/opt/backup/backup.sh"]
+    env_file: *env-file
+    environment:
+      TZ: America/Sao_Paulo
+      PGHOST: postgres
+      BACKUP_DIR: /backups
+      BACKUP_MANTER: "14"
+      BACKUP_HORA: "03:30"
+    volumes:
+      - ./backup:/opt/backup:ro
+      - ${PD_BACKUPS_HOST:-/root/portaldouglas/backups}/diario:/backups
+    networks: [interna]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # Doente quando o último backup verificado tem mais de 26 h.
+      test: ["CMD-SHELL", "find /backups/ULTIMO_OK -mmin -1560 | grep -q ."]
+      interval: 10m
+      timeout: 10s
+      retries: 1
+      start_period: 15m
+    mem_limit: 256m
+    cpus: "0.25"
+    pids_limit: 64
+    logging: *logging
+
+networks:
+  interna:
+    name: portaldouglas-interna
+
+volumes:
+  pgdata:
+    name: portaldouglas-pgdata
+  redisdata:
+    name: portaldouglas-redisdata
