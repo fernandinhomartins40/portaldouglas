@@ -8,7 +8,7 @@
 # HTTP -> HTTPS. Não edite na VPS: mude aqui e rode o setup-host.sh de novo.
 #
 #   portaldouglas.com      -> portal (Next) em 127.0.0.1:__PORTA_PORTAL__
-#   portaldouglas.com/api/ -> api, duas réplicas em 127.0.0.1:__PORTA_API__ e :__PORTA_API2__
+#   portaldouglas.com/api/ -> api em 127.0.0.1:__PORTA_API__ (2ª réplica :__PORTA_API2__ desligada)
 #   portaldouglas.com/midia/ -> arquivos do disco (__MIDIA__), sem passar pelo Node
 #   www.portaldouglas.com  -> 301 para https://portaldouglas.com
 #
@@ -43,9 +43,10 @@ upstream pd_portal {
 }
 
 upstream pd_api {
-    # Durante o deploy uma réplica reinicia: a outra recebe o tráfego.
     server 127.0.0.1:__PORTA_API__ max_fails=1 fail_timeout=5s;
-    server 127.0.0.1:__PORTA_API2__ max_fails=1 fail_timeout=5s;
+    # 2ª réplica: descomente junto com o api2 do docker-compose.yml (exige o
+    # rate limit da API no Redis). No deploy, uma reinicia e a outra atende.
+    # server 127.0.0.1:__PORTA_API2__ max_fails=1 fail_timeout=5s;
     keepalive 16;
 }
 

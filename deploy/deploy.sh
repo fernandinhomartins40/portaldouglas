@@ -21,10 +21,11 @@
 #   2. login no GHCR num DOCKER_CONFIG temporário (logout no trap);
 #   3. pull das imagens novas;
 #   4. cria/completa o .env (gera segredos que faltam, mantém os existentes);
-#   5. sobe postgres e redis, faz backup (pg_dump) e migra com a imagem NOVA;
+#   5. sobe postgres e redis, faz backup (pg_dump), migra e roda o seed
+#      (idempotente) com a imagem NOVA;
 #   6. pré-teste: api e portal novos sobem em containers à parte e precisam
 #      responder, enquanto a versão atual segue no ar;
-#   7. troca as réplicas da api uma de cada vez (a outra segue atendendo) e
+#   7. troca a api (uma réplica por vez, quando houver duas; SERVICOS_API) e
 #      depois worker, portal e backup;
 #   8. saúde pelas portas locais; se falhar, volta sozinho às imagens anteriores;
 #   9. grava as imagens no .env e no histórico e limpa imagens antigas SÓ deste projeto.
@@ -47,6 +48,9 @@ MIDIA=/srv/portaldouglas/midia
 UID_NODE=1000      # usuário node das imagens da api, worker e portal
 UID_POSTGRES=999   # usuário postgres da imagem postgres:16-bookworm (serviço backup)
 TEMPO_SAUDE="${TEMPO_SAUDE:-180}"
+# Réplicas da api, trocadas nesta ordem. Só "api" enquanto o rate limit da API
+# estiver em memória; com ele no Redis: "api2 api" (veja docker-compose.yml).
+SERVICOS_API="api"
 MANTER_PRE_DEPLOY="${MANTER_PRE_DEPLOY:-10}"
 
 log()   { printf '[deploy %s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*"; }
@@ -248,6 +252,9 @@ if [[ "${SKIP_MIGRATIONS:-0}" != 1 ]]; then
   log "aplicando migrações com a imagem nova ..."
   compose run --rm --no-deps -T migrate \
     || fail "a migração falhou. A versão atual continua no ar. Se o banco ficou inconsistente, restaure $BACKUPS/pre-deploy (veja deploy/README.md)."
+  log "seed (idempotente: cidades e editorias) ..."
+  compose run --rm --no-deps -T migrate pnpm --filter @pd/db run seed \
+    || fail "o seed falhou. A versão atual continua no ar."
 fi
 
 # ---------------------------------------------------------------------------
@@ -285,11 +292,12 @@ pre_teste || fail "a versão nova não ficou pronta no pré-teste. Nada foi troc
 # ---------------------------------------------------------------------------
 # 7. Troca gradual
 # ---------------------------------------------------------------------------
-# api2 primeiro, depois api: enquanto uma reinicia, o nginx do host manda o
-# tráfego para a outra (upstream com as duas portas).
+# Com duas réplicas (api2 primeiro), enquanto uma reinicia o nginx do host manda
+# o tráfego para a outra. Com uma só, a troca tem alguns segundos sem API; o
+# cache "stale" do nginx segura as páginas e o /api/public nesse intervalo.
 trocar_api() {
   local svc ctr
-  for svc in api2 api; do
+  for svc in $SERVICOS_API; do
     ctr=portaldouglas-api; [[ "$svc" == api2 ]] && ctr=portaldouglas-api-2
     compose up -d --no-deps "$svc" || return 1
     for _ in $(seq 1 40); do
@@ -311,7 +319,7 @@ esperar_saude() {
   while (( SECONDS < limite )); do
     codigo="$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "http://127.0.0.1:$PORTA_PORTAL/" || true)"
     if curl -fsS --max-time 5 -o /dev/null "http://127.0.0.1:$PORTA_API/api/saude" \
-       && curl -fsS --max-time 5 -o /dev/null "http://127.0.0.1:$PORTA_API2/api/saude" \
+       && { [[ "$SERVICOS_API" != *api2* ]] || curl -fsS --max-time 5 -o /dev/null "http://127.0.0.1:$PORTA_API2/api/saude"; } \
        && curl -fsS --max-time 5 -o /dev/null "http://127.0.0.1:$PORTA_PORTAL/robots.txt" \
        && [[ "$codigo" =~ ^[234] ]] \
        && rodando portaldouglas-worker; then
@@ -322,7 +330,7 @@ esperar_saude() {
   return 1
 }
 
-log "trocando api (uma réplica por vez), worker, portal e backup ..."
+log "trocando $SERVICOS_API, worker, portal e backup ..."
 if subir && esperar_saude; then
   SAUDE=ok
 else
@@ -337,7 +345,7 @@ historico() {
 if [[ "$SAUDE" != ok ]]; then
   aviso "a versão nova não ficou saudável em ${TEMPO_SAUDE}s"
   compose ps || true
-  compose logs --tail=80 api api2 worker portal || true
+  compose logs --tail=80 $SERVICOS_API worker portal || true
   if (( TEM_ANTERIOR )) && [[ "$ANT_API|$ANT_WORKER|$ANT_PORTAL" != "$NOVA_API|$NOVA_WORKER|$NOVA_PORTAL" ]]; then
     aviso "VOLTANDO para as imagens anteriores ..."
     usar_imagens "$ANT_API" "$ANT_WORKER" "$ANT_PORTAL"
@@ -372,4 +380,4 @@ docker image prune -f --filter "label=br.com.portaldouglas.projeto=portaldouglas
 log "imagens antigas removidas: $removidas"
 
 compose ps
-log "deploy OK: portal 127.0.0.1:$PORTA_PORTAL, api 127.0.0.1:$PORTA_API e :$PORTA_API2 (público: https://portaldouglas.com)"
+log "deploy OK: portal 127.0.0.1:$PORTA_PORTAL, api 127.0.0.1:$PORTA_API (público: https://portaldouglas.com)"

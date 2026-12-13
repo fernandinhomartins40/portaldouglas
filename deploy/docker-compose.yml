@@ -14,10 +14,9 @@
 # - portas SÓ em 127.0.0.1 (o TLS e as portas 80/443 são do nginx do HOST,
 #   site em infra/nginx/portaldouglas.com):
 #     portal  127.0.0.1:${PD_PORTA_PORTAL:-3900}
-#     api     127.0.0.1:${PD_PORTA_API:-3901}   (réplica 1)
-#     api2    127.0.0.1:${PD_PORTA_API2:-3902}  (réplica 2)
-#   O nginx do host balanceia entre as duas réplicas; o deploy.sh troca uma
-#   de cada vez, e a outra segue atendendo.
+#     api     127.0.0.1:${PD_PORTA_API:-3901}
+#     api2    127.0.0.1:${PD_PORTA_API2:-3902}  (2ª réplica, DESLIGADA por enquanto)
+#   Com as duas, o nginx do host balanceia e o deploy.sh troca uma de cada vez.
 # - postgres e redis não publicam porta nenhuma.
 # =============================================================================
 
@@ -127,8 +126,7 @@ services:
     logging: *logging
 
   # ---------------------------------------------------------------------------
-  # Duas réplicas da API. Estado compartilhado (sessões, limites) fica no
-  # Postgres/Redis. O alias api-interna junta as duas na rede interna (DNS em
+  # API. O alias api-interna junta as réplicas na rede interna (DNS em
   # rodízio) para o portal chamar a API sem sair pela internet.
   api: &api
     image: ${PD_API_IMAGE:?defina PD_API_IMAGE (o deploy.sh grava no .env)}
@@ -166,11 +164,15 @@ services:
     pids_limit: 256
     logging: *logging
 
-  api2:
-    <<: *api
-    container_name: portaldouglas-api-2
-    ports:
-      - "127.0.0.1:${PD_PORTA_API2:-3902}:3000"
+  # 2ª réplica: DESLIGADA enquanto o rate limit da API estiver em memória
+  # (cada réplica contaria à parte, dobrando o limite). Para ligar, com o rate
+  # limit no Redis: descomente aqui, troque SERVICOS_API no deploy.sh para
+  # "api2 api" e descomente o 2º server do upstream pd_api no nginx.
+  # api2:
+  #   <<: *api
+  #   container_name: portaldouglas-api-2
+  #   ports:
+  #     - "127.0.0.1:${PD_PORTA_API2:-3902}:3000"
 
   # ---------------------------------------------------------------------------
   worker:
