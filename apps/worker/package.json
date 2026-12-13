@@ -1,0 +1,25 @@
+{
+  "name": "@pd/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": {
+      "@pd/source": "./src/filas.ts",
+      "types": "./dist/filas.d.ts",
+      "default": "./dist/filas.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsx watch --conditions=@pd/source src/index.ts",
+    "start": "node dist/index.js",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@pd/db": "workspace:*",
+    "bullmq": "^5.61.0"
+  }
+}
