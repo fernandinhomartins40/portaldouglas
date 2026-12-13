@@ -1,0 +1,136 @@
+/**
+ * Schema do Portal Douglas (Postgres 16). Mudou aqui? `pnpm db:generate` e suba a migração junto.
+ * Datas sempre timestamptz; o fuso de exibição (America/Sao_Paulo) é problema de quem mostra.
+ */
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  serial,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+  varchar,
+} from 'drizzle-orm/pg-core';
+import { ORIGENS, PAPEIS, STATUS_MATERIA } from '@pd/shared';
+
+// precisão de milissegundo: igual ao Date do JS, para o cursor da lista comparar certo.
+const ts = (nome: string) => timestamp(nome, { withTimezone: true, mode: 'date', precision: 3 });
+const criadoEm = () => ts('criado_em').notNull().defaultNow();
+
+export const papel = pgEnum('papel', PAPEIS);
+export const statusMateria = pgEnum('status_materia', STATUS_MATERIA);
+export const origemMateria = pgEnum('origem_materia', ORIGENS);
+export const tipoMidia = pgEnum('tipo_midia', ['imagem', 'video', 'audio', 'documento']);
+
+export const cidades = pgTable('cidades', {
+  id: serial('id').primaryKey(),
+  slug: varchar('slug', { length: 80 }).notNull().unique(),
+  nome: text('nome').notNull(),
+  uf: varchar('uf', { length: 2 }).notNull(),
+});
+
+export const editorias = pgTable('editorias', {
+  id: serial('id').primaryKey(),
+  slug: varchar('slug', { length: 80 }).notNull().unique(),
+  nome: text('nome').notNull(),
+  ordem: integer('ordem').notNull().default(0),
+});
+
+export const usuarios = pgTable(
+  'usuarios',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    nome: text('nome').notNull(),
+    /** Sempre minúsculo (normalizado na entrada). */
+    email: text('email').notNull(),
+    senhaHash: text('senha_hash'),
+    papel: papel('papel').notNull().default('leitor'),
+    desativadoEm: ts('desativado_em'),
+    criadoEm: criadoEm(),
+  },
+  (t) => [uniqueIndex('usuarios_email_uq').on(t.email)],
+);
+
+/** Sessão opaca: o cookie leva o token; o banco guarda só o SHA-256 dele. */
+export const sessoes = pgTable(
+  'sessoes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    usuarioId: uuid('usuario_id')
+      .notNull()
+      .references(() => usuarios.id, { onDelete: 'cascade' }),
+    tokenHash: varchar('token_hash', { length: 64 }).notNull(),
+    expiraEm: ts('expira_em').notNull(),
+    ultimoUsoEm: ts('ultimo_uso_em').notNull().defaultNow(),
+    ip: text('ip'),
+    userAgent: text('user_agent'),
+    criadoEm: criadoEm(),
+  },
+  (t) => [uniqueIndex('sessoes_token_hash_uq').on(t.tokenHash), index('sessoes_usuario_idx').on(t.usuarioId)],
+);
+
+export const materias = pgTable(
+  'materias',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    slug: text('slug').notNull(),
+    /** Igual ao Blogger: /AAAA/MM/slug.html */
+    urlPath: text('url_path').notNull(),
+    bloggerId: text('blogger_id'),
+    bloggerUrl: text('blogger_url'),
+    titulo: text('titulo').notNull(),
+    resumo: text('resumo').notNull().default(''),
+    corpoHtml: text('corpo_html').notNull().default(''),
+    capaUrl: text('capa_url'),
+    cidadeId: integer('cidade_id').references(() => cidades.id, { onDelete: 'set null' }),
+    editoriaId: integer('editoria_id')
+      .notNull()
+      .references(() => editorias.id),
+    tags: text('tags')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    plantao: boolean('plantao').notNull().default(false),
+    patrocinada: boolean('patrocinada').notNull().default(false),
+    status: statusMateria('status').notNull().default('rascunho'),
+    publicadaEm: ts('publicada_em'),
+    atualizadaEm: ts('atualizada_em').notNull().defaultNow(),
+    autorId: uuid('autor_id').references(() => usuarios.id, { onDelete: 'set null' }),
+    origem: origemMateria('origem').notNull().default('redacao'),
+    criadoEm: criadoEm(),
+  },
+  (t) => [
+    uniqueIndex('materias_url_path_uq').on(t.urlPath),
+    uniqueIndex('materias_blogger_id_uq').on(t.bloggerId),
+    index('materias_publicadas_idx').on(t.status, t.publicadaEm.desc(), t.id.desc()),
+    index('materias_cidade_idx').on(t.cidadeId, t.publicadaEm.desc()),
+    index('materias_editoria_idx').on(t.editoriaId, t.publicadaEm.desc()),
+    index('materias_tags_idx').using('gin', t.tags),
+  ],
+);
+
+export const midias = pgTable(
+  'midias',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    materiaId: uuid('materia_id').references(() => materias.id, { onDelete: 'cascade' }),
+    tipo: tipoMidia('tipo').notNull().default('imagem'),
+    /** Onde servimos o arquivo (VPS/CDN). */
+    url: text('url').notNull(),
+    /** URL de onde veio (ex.: blogger.googleusercontent.com), para a cópia em segundo plano. */
+    origemUrl: text('origem_url'),
+    legenda: text('legenda'),
+    credito: text('credito'),
+    largura: integer('largura'),
+    altura: integer('altura'),
+    ordem: integer('ordem').notNull().default(0),
+    enviadoPor: uuid('enviado_por').references(() => usuarios.id, { onDelete: 'set null' }),
+    criadoEm: criadoEm(),
+  },
+  (t) => [index('midias_materia_idx').on(t.materiaId)],
+);
