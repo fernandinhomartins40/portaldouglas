@@ -199,6 +199,8 @@ completar_env POSTGRES_DB portaldouglas
 completar_env POSTGRES_PASSWORD "$(openssl rand -hex 24)"
 completar_env DATABASE_URL "postgres://$(ler_env POSTGRES_USER):$(ler_env POSTGRES_PASSWORD)@postgres:5432/$(ler_env POSTGRES_DB)"
 completar_env SESSION_SECRET "$(openssl rand -hex 32)"
+# Cifra o segredo do login em duas etapas do painel. Trocar invalida os 2FA já ativados.
+completar_env CHAVE_TOTP "$(openssl rand -hex 32)"
 completar_env ASAAS_WEBHOOK_TOKEN "$(openssl rand -hex 32)"
 completar_env SITE_URL https://portaldouglas.com
 completar_env PD_PORTA_PORTAL 3900

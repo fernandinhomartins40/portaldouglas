@@ -24,3 +24,6 @@ docs/PLANO.md
 
 # Gerado pelo "next dev"
 apps/portal/AGENTS.md
+
+# Painel copiado no build da imagem
+apps/portal/public/painel/

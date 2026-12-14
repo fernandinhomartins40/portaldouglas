@@ -29,8 +29,9 @@ WORKDIR /app
 FROM base AS prune
 RUN --mount=type=cache,id=npm,target=/root/.npm npm install -g turbo@2
 COPY . .
-RUN turbo prune @pd/portal --docker \
- && for f in .npmrc tsconfig.base.json tsconfig.json; do \
+# O painel da redação (Vite, estático) vai junto e é servido pelo portal em /painel/.
+RUN turbo prune @pd/portal @pd/painel --docker \
+ && for f in .npmrc tsconfig.base.json tsconfig.json vitest.shared.ts; do \
       if [ -f "$f" ]; then cp "$f" out/json/ && cp "$f" out/full/; fi; \
     done
 
@@ -44,9 +45,11 @@ COPY --from=prune /app/out/full/ ./
 # Endereço público (não é segredo): entra no HTML de SEO/Open Graph no build.
 ARG NEXT_PUBLIC_SITE_URL=https://portaldouglas.com
 ENV NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL}
-RUN pnpm turbo run build --filter=@pd/portal... \
+RUN pnpm turbo run build --filter=@pd/portal... --filter=@pd/painel... \
  && test -f apps/portal/.next/standalone/apps/portal/server.js \
- && mkdir -p apps/portal/public
+ && test -f apps/painel/dist/index.html \
+ && mkdir -p apps/portal/public \
+ && rm -rf apps/portal/public/painel && cp -r apps/painel/dist apps/portal/public/painel
 
 # -----------------------------------------------------------------------------
 FROM ${NODE_IMAGE} AS runtime
