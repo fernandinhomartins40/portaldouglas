@@ -2,7 +2,7 @@
  * Seed idempotente: cidades, editorias e os patrocinadores do blog. Rodar de novo atualiza cidades e
  * editorias; anúncio que já existe fica como está, para não desfazer o que foi mudado no portal.
  */
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, inArray, isNull, sql } from 'drizzle-orm';
 import type { BancoDados } from './cliente.js';
 import { anunciantes, anuncios, cidades, editorias } from './schema.js';
 

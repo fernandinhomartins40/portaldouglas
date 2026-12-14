@@ -77,7 +77,7 @@ export function gerarPdfRelatorio(r: Relatorio): Promise<Buffer> {
       c.anuncio,
       `${dataBr(c.inicio)} a ${dataBr(c.fim)}`,
       reais(c.valorCentavos),
-      c.status === 'paga' && c.pagaEm ? `Paga em ${dataBr(c.pagaEm)}` : c.status,
+      c.status === 'paga' && c.pagaEm ? `Paga em ${dataBr(c.pagaEm)}` : c.status === 'pendente' ? 'Aguardando pagamento' : 'Cancelada',
     ]),
   );
   doc.font('Helvetica-Bold').fontSize(11).fillColor('#1B1E23').text(`Total pago no período: ${reais(r.totalPagoCentavos)}`, 48);
