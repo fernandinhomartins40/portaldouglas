@@ -134,7 +134,7 @@ export const midias = pgTable(
     enviadoPor: uuid('enviado_por').references(() => usuarios.id, { onDelete: 'set null' }),
     criadoEm: criadoEm(),
   },
-  (t) => [index('midias_materia_idx').on(t.materiaId)],
+  (t) => [index('midias_materia_idx').on(t.materiaId), index('midias_origem_url_idx').on(t.origemUrl)],
 );
 
 export const anuncios = pgTable('anuncios', {

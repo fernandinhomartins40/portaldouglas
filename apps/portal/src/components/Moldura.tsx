@@ -93,6 +93,10 @@ export async function Publicidade({ formato, espaco = 0 }: { formato: '300' | 'f
   );
 }
 
+/** Foto copiada para /midia/ tem versões de 800 e 400 px em webp; a do Blogger, o tamanho na URL. */
+export const tamanho = (src: string, largura: number) =>
+  src.startsWith('/midia/') ? (largura < 1600 ? src.replace(/\.[a-z0-9]+$/i, `-${largura <= 400 ? 400 : 800}.webp`) : src) : src.replace('/w1600/', `/w${largura}/`);
+
 /** Capa da matéria ou o cinza do esboço quando não há foto. */
 export function Capa({
   src,
@@ -110,7 +114,7 @@ export function Capa({
   // A capa ilustra o título ao lado; alt vazio evita repetir o título no leitor de tela.
   return (
     <img
-      src={src.replace('/w1600/', `/w${largura}/`)}
+      src={tamanho(src, largura)}
       alt=""
       className={`pic ${className}`}
       loading={prioridade ? 'eager' : 'lazy'}

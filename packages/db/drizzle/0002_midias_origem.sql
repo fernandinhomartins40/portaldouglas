@@ -1,0 +1,1 @@
+CREATE INDEX "midias_origem_url_idx" ON "midias" USING btree ("origem_url");
