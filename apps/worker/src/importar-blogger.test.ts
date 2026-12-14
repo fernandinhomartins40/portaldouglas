@@ -50,7 +50,39 @@ it('importa, não duplica, atualiza só o que mudou e não republica o que saiu 
   // Regra de importação mudou (resumo antigo no banco): regrava. Editada no portal (data mais nova): não mexe.
   await banco.db.update(materias).set({ resumo: 'antigo' }).where(eq(materias.slug, 'post-1'));
   await banco.db.update(materias).set({ resumo: 'editado', atualizadaEm: new Date() }).where(eq(materias.slug, 'post-2'));
-  expect(await importar({ modo: 'completo' }, ctx)).toEqual({ lidos: 2, inseridos: 0, atualizados: 1, ignorados: 1 });
+  expect(await importar({ modo: 'completo' }, ctx)).toEqual({ lidos: 2, inseridos: 0, atualizados: 1, ignorados: 1, retirados: 0 });
   const depois = await banco.db.select().from(materias).orderBy(materias.slug);
   expect(depois.map((l) => l.resumo)).toEqual(['Texto.', 'editado']);
+});
+
+it('no modo completo tira do ar o que sumiu do Blogger, mas não se o feed vier pequeno demais', async () => {
+  const b = await criarBancoTeste({ seed: true });
+  try {
+    let entry = Array.from({ length: 20 }, (_, i) => post(100 + i, `Post ${i}`, '2026-12-10T10:00:00-03:00'));
+    const falso = (async (url: string) =>
+      new Response(JSON.stringify({ feed: { entry: new URL(url).searchParams.get('start-index') === '1' ? entry : [] } }))) as unknown as typeof fetch;
+    const importar = criarImportadorBlogger({ fetch: falso, esperar: async () => {} });
+    const avisos: string[] = [];
+    const ctx = { db: b.db, progresso: async () => {}, log: (m: string) => void avisos.push(m) };
+    expect((await importar({ modo: 'completo' }, ctx)).retirados).toBe(0);
+    const publicadas = () => b.db.$count(materias, eq(materias.status, 'publicada'));
+
+    entry = entry.slice(0, 17); // 85%: parece feed quebrado, não mexe
+    expect((await importar({ modo: 'completo' }, ctx)).retirados).toBe(0);
+    expect(await publicadas()).toBe(20);
+    expect(avisos.some((a) => a.includes('nada foi tirado do ar'))).toBe(true);
+
+    entry = Array.from({ length: 18 }, (_, i) => post(100 + i, `Post ${i}`, '2026-12-10T10:00:00-03:00'));
+    expect((await importar({ modo: 'completo' }, ctx)).retirados).toBe(2);
+    expect(await publicadas()).toBe(18);
+    const retirada = await b.db.select().from(materias).where(eq(materias.slug, 'post-119'));
+    expect(retirada[0]!.status).toBe('rascunho'); // a linha continua
+
+    // Incremental nunca tira nada do ar.
+    entry = [];
+    expect((await importar({ modo: 'incremental' }, ctx)).retirados).toBeUndefined();
+    expect(await publicadas()).toBe(18);
+  } finally {
+    await b.fechar();
+  }
 });
