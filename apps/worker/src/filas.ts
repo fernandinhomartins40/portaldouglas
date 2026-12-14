@@ -7,11 +7,24 @@
  * Para enfileirar: `criarFilaImportarBlogger(redisUrl).add('importar', { modo: 'incremental' })`.
  * O processador deve ser idempotente (blogger_id é único em `materias`): o BullMQ tenta de novo
  * quando ele lança erro.
+ *
+ * `copiar-midia`: um job por matéria (jobId `midia-<id>`, não duplica), processador em midia.ts.
+ * Concorrência 1 e pausa entre downloads: anda devagar e nunca segura o espelho (fila separada).
  */
 import { Queue, Worker, type ConnectionOptions, type Job } from 'bullmq';
 import type { BancoDados } from '@pd/db';
 
 export const FILA_IMPORTAR_BLOGGER = 'importar-blogger';
+export const FILA_COPIAR_MIDIA = 'copiar-midia';
+
+export interface DadosCopiarMidia {
+  materiaId: string;
+}
+
+export interface ResumoCopia {
+  copiadas: number;
+  falhas: number;
+}
 
 export interface DadosImportarBlogger {
   /** `completo`: o feed inteiro (19 mil posts, paginado). `incremental`: só os novos/alterados. */
@@ -25,6 +38,8 @@ export interface ResumoImportacao {
   inseridos: number;
   atualizados: number;
   ignorados: number;
+  /** Só no modo completo: matérias que sumiram do Blogger e saíram do ar. */
+  retirados?: number;
 }
 
 export interface ContextoJob {
@@ -32,9 +47,12 @@ export interface ContextoJob {
   /** Progresso de 0 a 100, visível na fila. */
   progresso: (pct: number) => Promise<void>;
   log: (msg: string) => void;
+  /** Põe matérias na fila de cópia de mídia (ausente: não copia). */
+  enfileirarMidia?: (materiaIds: string[]) => Promise<unknown>;
 }
 
 export type ProcessadorImportarBlogger = (dados: DadosImportarBlogger, ctx: ContextoJob) => Promise<ResumoImportacao>;
+export type ProcessadorCopiarMidia = (dados: DadosCopiarMidia, ctx: ContextoJob) => Promise<ResumoCopia>;
 
 export function conexaoRedis(redisUrl: string): ConnectionOptions {
   // maxRetriesPerRequest null: exigido pelo Worker do BullMQ.
@@ -53,10 +71,30 @@ export function criarFilaImportarBlogger(redisUrl: string): Queue<DadosImportarB
   });
 }
 
+export function criarFilaCopiarMidia(redisUrl: string): Queue<DadosCopiarMidia, ResumoCopia> {
+  return new Queue(FILA_COPIAR_MIDIA, {
+    connection: conexaoRedis(redisUrl),
+    defaultJobOptions: {
+      attempts: 4,
+      backoff: { type: 'exponential', delay: 60_000 },
+      // Sem guardar o jobId para sempre: a matéria pode voltar à fila depois.
+      removeOnComplete: true,
+      removeOnFail: { age: 24 * 3600 },
+    },
+  });
+}
+
+export function enfileirarCopias(fila: Queue<DadosCopiarMidia, ResumoCopia>, materiaIds: string[]) {
+  return fila.addBulk(materiaIds.map((materiaId) => ({ name: 'copiar', data: { materiaId }, opts: { jobId: `midia-${materiaId}` } })));
+}
+
 export interface OpcoesWorkers {
   redisUrl: string;
   db: BancoDados;
   importarBlogger: ProcessadorImportarBlogger;
+  /** Ausente (ex.: sem MIDIA_DIR): a fila de cópia não roda. */
+  copiarMidia?: ProcessadorCopiarMidia;
+  enfileirarMidia?: ContextoJob['enfileirarMidia'];
 }
 
 export function iniciarWorkers(opcoes: OpcoesWorkers): Worker[] {
@@ -67,9 +105,18 @@ export function iniciarWorkers(opcoes: OpcoesWorkers): Worker[] {
         db: opcoes.db,
         progresso: (pct) => job.updateProgress(pct),
         log: (msg) => void job.log(msg),
+        enfileirarMidia: opcoes.enfileirarMidia,
       }),
     // Uma importação por vez: o feed é um só e a ordem importa.
     { connection: conexaoRedis(opcoes.redisUrl), concurrency: 1 },
   );
-  return [importar];
+  const copiar = opcoes.copiarMidia;
+  if (!copiar) return [importar];
+  const midia = new Worker<DadosCopiarMidia, ResumoCopia>(
+    FILA_COPIAR_MIDIA,
+    (job: Job<DadosCopiarMidia, ResumoCopia>) =>
+      copiar(job.data, { db: opcoes.db, progresso: (pct) => job.updateProgress(pct), log: (msg) => void job.log(msg) }),
+    { connection: conexaoRedis(opcoes.redisUrl), concurrency: 1 },
+  );
+  return [importar, midia];
 }
