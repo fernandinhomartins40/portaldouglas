@@ -295,6 +295,7 @@ summary:focus-visible {
 }
 .area-lateral {
   grid-area: lateral;
+  align-self: stretch;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -516,17 +517,10 @@ summary:focus-visible {
   gap: 12px;
   justify-items: center;
 }
-.publi-banners img,
-.patrocinadores-grade img {
+.publi-banners img {
   display: block;
   max-width: 100%;
   height: auto;
-}
-.patrocinadores-grade {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
-  gap: 16px;
-  align-items: center;
 }
 
 .por-cidade {
@@ -1208,5 +1202,14 @@ summary:focus-visible {
   .acoes .info {
     font-size: 13px;
     padding: 0 12px;
+  }
+}
+
+/* Anúncio lateral acompanha a rolagem enquanto a coluna de notícias continua. */
+@media (min-width: 900px) {
+  .area-lateral > .publi:last-child,
+  .pagina-lista > .publi {
+    position: sticky;
+    top: 16px;
   }
 }

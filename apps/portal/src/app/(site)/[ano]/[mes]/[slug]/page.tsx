@@ -84,7 +84,8 @@ export default async function PaginaMateria({ params }: Props) {
     .slice(0, 4);
   // corpoHtml chega sanitizado pela API (importador do Blogger / painel); aqui só é exibido.
   const { video, chamada, corpo } = separarVideo(m.corpoHtml);
-  const [antes, depois] = dividirCorpo(corpo);
+  const [antes, resto] = dividirCorpo(corpo);
+  const [meio, fim] = dividirCorpo(resto, 4);
   const atualizada = m.atualizadaEm !== m.publicadaEm;
   const urgente = m.plantao || m.editoria.slug === 'plantao-policial';
 
@@ -124,7 +125,10 @@ export default async function PaginaMateria({ params }: Props) {
         </span>
         <div className="corpo" dangerouslySetInnerHTML={{ __html: antes }} />
         {!m.patrocinada && <Publicidade formato="faixa" />}
-        {depois && <div className="corpo" dangerouslySetInnerHTML={{ __html: depois }} />}
+        {meio && <div className="corpo" dangerouslySetInnerHTML={{ __html: meio }} />}
+        {/* Segunda faixa só em texto longo, sempre entre parágrafos. */}
+        {!m.patrocinada && fim && <Publicidade formato="faixa" espaco={1} />}
+        {fim && <div className="corpo" dangerouslySetInnerHTML={{ __html: fim }} />}
         {m.tags.length > 0 && (
           <ul className="tags" aria-label="Assuntos">
             {m.tags.map((t) => (

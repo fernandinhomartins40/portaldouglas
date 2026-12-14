@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import type { FalecimentoResumo, Home as DadosHome, Materia, MateriaResumo, Ref } from '@/data';
 import { horaDe, quando, rotuloHora } from '@/lib/formato';
-import { Capa, Patrocinadores, Publicidade, linkAnuncie } from './Moldura';
+import { Fragment } from 'react';
+import { Capa, Publicidade, linkAnuncie } from './Moldura';
 
 // shortcut: ofertas fixas do esboço (o contrato ainda não tem ofertas); trocar quando o A8 entregar anúncios.
 const OFERTAS = [
@@ -140,8 +141,9 @@ function PorCidade({ blocos, jaNaPagina }: { blocos: DadosHome['porCidade']; jaN
   const outras = blocos.filter((b) => !cheios.some((c) => c.cidade.slug === b.cidade.slug));
   return (
     <div className="por-cidade">
-      {cheios.map(({ cidade, materias: [maior, ...menores] }) => (
-        <section key={cidade.slug} aria-labelledby={`cidade-${cidade.slug}`} className="bloco-cidade">
+      {cheios.map(({ cidade, materias: [maior, ...menores] }, i) => (
+        <Fragment key={cidade.slug}>
+        <section aria-labelledby={`cidade-${cidade.slug}`} className="bloco-cidade">
           <div className="bloco-cidade-topo">
             <h2 id={`cidade-${cidade.slug}`} className="hl">
               {cidade.nome}
@@ -177,6 +179,9 @@ function PorCidade({ blocos, jaNaPagina }: { blocos: DadosHome['porCidade']; jaN
             </div>
           </div>
         </section>
+        {/* Uma faixa a cada duas cidades: o leitor encontra o anúncio enquanto rola. */}
+        {i % 2 === 1 && <Publicidade formato="faixa" espaco={1 + (i - 1) / 2} />}
+        </Fragment>
       ))}
       {outras.length > 0 && (
         <nav aria-labelledby="outras-cidades" className="cartao outras-cidades">
@@ -275,7 +280,7 @@ export function PaginaHome({ home, cidade }: { home: DadosHome; cidade: Ref | nu
         <Publicidade formato="faixa" />
         {home.porCidade.length > 0 && <PorCidade blocos={home.porCidade} jaNaPagina={jaNaPagina} />}
         <Ofertas />
-        <Patrocinadores />
+        <Publicidade formato="faixa" espaco={5} />
         <ChamadaApp />
         <Concursos />
       </main>

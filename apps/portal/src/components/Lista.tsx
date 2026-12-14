@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Fragment } from 'react';
 import type { Pagina } from '@/data';
 import { quando } from '@/lib/formato';
 import { Capa, Publicidade } from './Moldura';
@@ -28,8 +29,9 @@ export function PaginaLista({
           <p className="cartao vazio">Ainda não há notícias aqui.</p>
         ) : (
           <ol className="lista-materias">
-            {pagina.itens.map((m) => (
-              <li key={m.id} className="cartao item-lista">
+            {pagina.itens.map((m, i) => (
+              <Fragment key={m.id}>
+              <li className="cartao item-lista">
                 <Link href={m.url}>
                   <Capa src={m.capaUrl} largura={400} />
                   <div>
@@ -42,6 +44,13 @@ export function PaginaLista({
                   </div>
                 </Link>
               </li>
+              {/* Uma faixa a cada 5 notícias, nunca no fim da lista. */}
+              {i % 5 === 4 && i < pagina.itens.length - 1 && (
+                <li>
+                  <Publicidade formato="faixa" espaco={(i + 1) / 5 - 1} />
+                </li>
+              )}
+              </Fragment>
             ))}
           </ol>
         )}

@@ -64,12 +64,15 @@ function Banner({ anuncio: a }: { anuncio: Anuncio }) {
 
 const minutoAtual = () => Math.floor(Date.now() / 60_000);
 
-/** Anúncios da posição, em rodízio por minuto: todos aparecem o mesmo tempo. Sem anúncio, oferece o espaço. */
-export async function Publicidade({ formato }: { formato: '300' | 'faixa' }) {
+/**
+ * Um espaço de anúncio. `espaco` numera os espaços do mesmo formato na página (0, 1, 2...): cada um mostra
+ * um anunciante diferente, e o rodízio por minuto faz todos aparecerem o mesmo tempo. Sem anúncio, oferece o espaço.
+ */
+export async function Publicidade({ formato, espaco = 0 }: { formato: '300' | 'faixa'; espaco?: number }) {
   const posicao = formato === 'faixa' ? 'faixa' : 'lateral';
   const lista = (await dados.anuncios()).filter((a) => a.posicao === posicao);
-  const inicio = lista.length ? minutoAtual() % lista.length : 0;
-  const vez = [...lista.slice(inicio), ...lista.slice(0, inicio)].slice(0, formato === 'faixa' ? 1 : 3);
+  const quantos = Math.min(formato === 'faixa' ? 1 : 2, lista.length);
+  const vez = Array.from({ length: quantos }, (_, i) => lista[(minutoAtual() + espaco * quantos + i) % lista.length]!);
   return (
     <aside className="publi" aria-label="Publicidade">
       <p className="publi-rotulo">Publicidade</p>
@@ -87,27 +90,6 @@ export async function Publicidade({ formato }: { formato: '300' | 'faixa' }) {
         </div>
       )}
     </aside>
-  );
-}
-
-/** Todos os patrocinadores em faixa, lado a lado. */
-export async function Patrocinadores() {
-  const faixas = (await dados.anuncios()).filter((a) => a.posicao === 'faixa');
-  if (faixas.length === 0) return null;
-  return (
-    <section aria-labelledby="patrocinadores" className="ofertas">
-      <div className="ofertas-topo">
-        <h2 id="patrocinadores" className="hl">
-          Quem apoia o portal
-        </h2>
-        <p className="publi-rotulo">Publicidade</p>
-      </div>
-      <div className="patrocinadores-grade">
-        {faixas.map((a) => (
-          <Banner key={a.slug} anuncio={a} />
-        ))}
-      </div>
-    </section>
   );
 }
 
