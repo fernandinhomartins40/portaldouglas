@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { CapaVideo } from '@/components/CapaVideo';
 import { Capa, Publicidade } from '@/components/Moldura';
+import { OuvirMateria } from '@/components/OuvirMateria';
 import { dados, type Materia } from '@/data';
 import {
   NOME_SITE,
@@ -113,16 +114,7 @@ export default async function PaginaMateria({ params }: Props) {
         ) : (
           m.capaUrl && <Capa src={m.capaUrl} className="capa" prioridade />
         )}
-        {/* Só a interface: o áudio por IA entra numa próxima etapa. */}
-        <button type="button" className="botao contorno ouvir" disabled aria-describedby="ouvir-nota">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-            <path d="M7 4l13 8-13 8z" />
-          </svg>
-          Ouvir a matéria · {duracaoAudio(m.corpoHtml)}
-        </button>
-        <span id="ouvir-nota" className="sr-only">
-          Em breve
-        </span>
+        <OuvirMateria id={m.id} duracao={duracaoAudio(m.corpoHtml)} />
         <div className="corpo" dangerouslySetInnerHTML={{ __html: antes }} />
         {!m.patrocinada && <Publicidade formato="faixa" />}
         {meio && <div className="corpo" dangerouslySetInnerHTML={{ __html: meio }} />}

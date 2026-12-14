@@ -25,6 +25,7 @@
     "@fastify/rate-limit": "^9.1.0",
     "@node-rs/argon2": "^2.2.2",
     "@pd/db": "workspace:*",
+    "@pd/ia": "workspace:*",
     "@pd/shared": "workspace:*",
     "drizzle-orm": "0.44.7",
     "fastify": "^4.29.1",

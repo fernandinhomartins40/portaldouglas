@@ -14,6 +14,7 @@ import { erroApi, HEADER_CSRF } from '@pd/shared';
 import { lerConfig, type Config } from './config.js';
 import { ehErroDeBanco, ErroHttp } from './erros.js';
 import { rotasAuth } from './rotas/auth.js';
+import { rotasIa } from './rotas/ia.js';
 import { rotasPublicas } from './rotas/publico.js';
 
 export { lerConfig, type Config };
@@ -79,5 +80,6 @@ export async function criarApp(opcoes: { db: BancoDados; config?: Config }): Pro
   });
   rotasPublicas(app, db);
   rotasAuth(app, db, config);
+  rotasIa(app, db);
   return app;
 }

@@ -53,6 +53,9 @@ importers:
       '@pd/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@pd/ia':
+        specifier: workspace:*
+        version: link:../../packages/ia
       '@pd/shared':
         specifier: workspace:*
         version: link:../../packages/shared
@@ -158,6 +161,15 @@ importers:
       drizzle-kit:
         specifier: 0.31.5
         version: 0.31.5
+
+  packages/ia:
+    dependencies:
+      '@pd/blogger':
+        specifier: workspace:*
+        version: link:../blogger
+      zod:
+        specifier: 3.25.76
+        version: 3.25.76
 
   packages/shared:
     dependencies:
