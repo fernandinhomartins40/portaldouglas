@@ -2,9 +2,9 @@
  * Seed idempotente: cidades, editorias e os patrocinadores do blog. Rodar de novo atualiza cidades e
  * editorias; anúncio que já existe fica como está, para não desfazer o que foi mudado no portal.
  */
-import { sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 import type { BancoDados } from './cliente.js';
-import { anuncios, cidades, editorias } from './schema.js';
+import { anunciantes, anuncios, cidades, editorias } from './schema.js';
 
 export const CIDADES = [
   ['palmital', 'Palmital'],
@@ -82,6 +82,9 @@ export const ANUNCIOS = [
   ]),
 ];
 
+/** Prefeituras e figuras públicas: somem no período eleitoral. */
+export const INSTITUCIONAIS = ['Prefeitura de Laranjal', 'Prefeitura de Marquinho', 'Lourival da Saúde'];
+
 export async function semear(db: BancoDados): Promise<{ cidades: number; editorias: number; anuncios: number }> {
   await db
     .insert(cidades)
@@ -92,5 +95,16 @@ export async function semear(db: BancoDados): Promise<{ cidades: number; editori
     .values(EDITORIAS)
     .onConflictDoUpdate({ target: editorias.slug, set: { nome: sql`excluded.nome`, ordem: sql`excluded.ordem` } });
   await db.insert(anuncios).values(ANUNCIOS).onConflictDoNothing({ target: anuncios.slug });
+  // Anunciantes a partir dos nomes. Só liga anúncio ainda sem anunciante (o painel sempre liga um),
+  // e marca o tipo nessa mesma vez: rodar de novo não desfaz a escolha do painel.
+  const nomes = [...new Set(ANUNCIOS.map((a) => a.anunciante))];
+  await db.insert(anunciantes).values(nomes.map((nome) => ({ nome }))).onConflictDoNothing({ target: anunciantes.nome });
+  await db
+    .update(anuncios)
+    .set({
+      anuncianteId: sql`(select ${anunciantes.id} from ${anunciantes} where ${anunciantes.nome} = ${anuncios.anunciante})`,
+      tipo: sql`case when ${inArray(anuncios.anunciante, INSTITUCIONAIS)} then 'institucional'::tipo_anuncio else 'comercial'::tipo_anuncio end`,
+    })
+    .where(and(isNull(anuncios.anuncianteId), inArray(anuncios.anunciante, nomes)));
   return { cidades: CIDADES.length, editorias: EDITORIAS.length, anuncios: ANUNCIOS.length };
 }

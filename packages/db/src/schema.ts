@@ -5,10 +5,12 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  date,
   index,
   integer,
   pgEnum,
   pgTable,
+  primaryKey,
   serial,
   text,
   timestamp,
@@ -137,17 +139,113 @@ export const midias = pgTable(
   (t) => [index('midias_materia_idx').on(t.materiaId)],
 );
 
+export const tipoAnuncio = pgEnum('tipo_anuncio', ['comercial', 'institucional']);
+export const statusCobranca = pgEnum('status_cobranca', ['pendente', 'paga', 'cancelada']);
+export const metodoCobranca = pgEnum('metodo_cobranca', ['pix_manual', 'asaas']);
+
+/** Quem compra o espaço: comércio, prefeitura, figura pública. */
+export const anunciantes = pgTable('anunciantes', {
+  id: serial('id').primaryKey(),
+  nome: text('nome').notNull().unique(),
+  contato: text('contato').notNull().default(''),
+  /** Só dígitos, com DDI (ex.: 5542999999999). */
+  whatsapp: varchar('whatsapp', { length: 20 }),
+  /** CPF ou CNPJ, só dígitos (o Asaas exige para cobrar). */
+  documento: varchar('documento', { length: 14 }),
+  criadoEm: criadoEm(),
+});
+
+const textos = (nome: string) =>
+  text(nome)
+    .array()
+    .notNull()
+    .default(sql`'{}'::text[]`);
+
 export const anuncios = pgTable('anuncios', {
   id: serial('id').primaryKey(),
   slug: varchar('slug', { length: 80 }).notNull().unique(),
+  anuncianteId: integer('anunciante_id').references(() => anunciantes.id, { onDelete: 'restrict' }),
+  /** Nome do anunciante como aparece no portal (cópia de anunciantes.nome). */
   anunciante: text('anunciante').notNull(),
   texto: text('texto').notNull(),
   imagemUrl: text('imagem_url').notNull(),
   largura: integer('largura').notNull(),
   altura: integer('altura').notNull(),
   link: text('link'),
+  /** WhatsApp do anúncio (só dígitos, com DDI): o clique abre o wa.me. Tem prioridade sobre o link. */
+  whatsapp: varchar('whatsapp', { length: 20 }),
   posicao: posicaoAnuncio('posicao').notNull(),
+  tipo: tipoAnuncio('tipo').notNull().default('comercial'),
+  /** Slugs das cidades e editorias onde aparece; vazio = todas. */
+  cidades: textos('cidades'),
+  editorias: textos('editorias'),
+  /** Período de exibição; nulo = sem limite. */
+  inicio: ts('inicio'),
+  fim: ts('fim'),
   ordem: integer('ordem').notNull().default(0),
   ativo: boolean('ativo').notNull().default(true),
   criadoEm: criadoEm(),
+});
+
+/** Contagem por anúncio e dia (dia no fuso de Brasília). */
+export const anuncioContagens = pgTable(
+  'anuncio_contagens',
+  {
+    anuncioId: integer('anuncio_id')
+      .notNull()
+      .references(() => anuncios.id, { onDelete: 'cascade' }),
+    dia: date('dia', { mode: 'string' }).notNull(),
+    visualizacoes: integer('visualizacoes').notNull().default(0),
+    cliques: integer('cliques').notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.anuncioId, t.dia] })],
+);
+
+/** Período eleitoral: publicidade institucional não aparece nem pode ser ativada (datas inclusivas, Brasília). */
+export const periodosEleitorais = pgTable('periodos_eleitorais', {
+  id: serial('id').primaryKey(),
+  nome: text('nome').notNull(),
+  inicio: date('inicio', { mode: 'string' }).notNull(),
+  fim: date('fim', { mode: 'string' }).notNull(),
+});
+
+/** Dados do recebedor do Pix manual (linha única, id = 1). Não é segredo: vai escrito no QR Code. */
+export const configuracaoPix = pgTable('configuracao_pix', {
+  id: integer('id').primaryKey().default(1),
+  chave: text('chave').notNull(),
+  nome: text('nome').notNull(),
+  cidade: text('cidade').notNull(),
+  atualizadoEm: ts('atualizado_em').notNull().defaultNow(),
+});
+
+/** Cobrança de um anúncio por um período. Paga = anúncio ativo no período. */
+export const anuncioCobrancas = pgTable(
+  'anuncio_cobrancas',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    anuncioId: integer('anuncio_id')
+      .notNull()
+      .references(() => anuncios.id, { onDelete: 'restrict' }),
+    metodo: metodoCobranca('metodo').notNull().default('pix_manual'),
+    /** Identificador no Pix (até 25 letras e números). */
+    txid: varchar('txid', { length: 25 }).notNull(),
+    asaasPaymentId: text('asaas_payment_id'),
+    valorCentavos: integer('valor_centavos').notNull(),
+    inicio: ts('inicio').notNull(),
+    fim: ts('fim').notNull(),
+    status: statusCobranca('status').notNull().default('pendente'),
+    pixCopiaECola: text('pix_copia_e_cola').notNull(),
+    pagaEm: ts('paga_em'),
+    observacao: text('observacao').notNull().default(''),
+    criadoEm: criadoEm(),
+  },
+  (t) => [uniqueIndex('anuncio_cobrancas_asaas_uq').on(t.asaasPaymentId), index('anuncio_cobrancas_anuncio_idx').on(t.anuncioId)],
+);
+
+/** Eventos do webhook do Asaas já processados (idempotência pelo id do evento). */
+export const asaasEventos = pgTable('asaas_eventos', {
+  id: text('id').primaryKey(),
+  evento: text('evento').notNull(),
+  resultado: text('resultado'),
+  recebidoEm: criadoEm(),
 });

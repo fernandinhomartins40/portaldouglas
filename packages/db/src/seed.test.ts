@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { criarBancoTeste, type BancoTeste } from './teste.js';
-import { anuncios, cidades, editorias } from './schema.js';
+import { anunciantes, anuncios, cidades, editorias } from './schema.js';
 import { ANUNCIOS, semear } from './seed.js';
 
 let banco: BancoTeste;
@@ -28,4 +28,15 @@ it('seed não religa anúncio desligado no portal', async () => {
 
 it('todo anúncio do seed tem a imagem no portal', () => {
   for (const a of ANUNCIOS) expect(existsSync(new URL(`../../../apps/portal/public${a.imagemUrl}`, import.meta.url)), a.slug).toBe(true);
+});
+
+it('seed liga anunciantes uma vez só e não desfaz o tipo escolhido no painel', async () => {
+  const [pref] = await banco.db.select().from(anuncios).where(eq(anuncios.slug, 'prefeitura-laranjal-faixa'));
+  expect(pref!.tipo).toBe('institucional');
+  expect(pref!.anuncianteId).not.toBeNull();
+  await banco.db.update(anuncios).set({ tipo: 'comercial' }).where(eq(anuncios.id, pref!.id));
+  await semear(banco.db);
+  const [depois] = await banco.db.select().from(anuncios).where(eq(anuncios.id, pref!.id));
+  expect(depois!.tipo).toBe('comercial');
+  expect(await banco.db.$count(anunciantes)).toBe(new Set(ANUNCIOS.map((a) => a.anunciante)).size);
 });
