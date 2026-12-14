@@ -7,6 +7,7 @@ import {
   boolean,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   serial,
@@ -21,6 +22,18 @@ import { ORIGENS, PAPEIS, POSICOES_ANUNCIO, STATUS_MATERIA } from '@pd/shared';
 // precisão de milissegundo: igual ao Date do JS, para o cursor da lista comparar certo.
 const ts = (nome: string) => timestamp(nome, { withTimezone: true, mode: 'date', precision: 3 });
 const criadoEm = () => ts('criado_em').notNull().defaultNow();
+
+/** Datas em ISO 8601; cidade pelo slug. */
+export interface DadosFalecimento {
+  nome: string;
+  idade: number | null;
+  cidadeSlug: string | null;
+  velorioEm: string | null;
+  velorioLocal: string | null;
+  sepultamentoEm: string | null;
+  sepultamentoLocal: string | null;
+  fotoUrl: string | null;
+}
 
 export const papel = pgEnum('papel', PAPEIS);
 export const statusMateria = pgEnum('status_materia', STATUS_MATERIA);
@@ -53,6 +66,16 @@ export const usuarios = pgTable(
     senhaHash: text('senha_hash'),
     papel: papel('papel').notNull().default('leitor'),
     desativadoEm: ts('desativado_em'),
+    /** Login em duas etapas (TOTP): segredo cifrado (AES-256-GCM com CHAVE_TOTP). */
+    totpSegredo: text('totp_segredo'),
+    totpAtivadoEm: ts('totp_ativado_em'),
+    /** Último passo de 30 s aceito: o mesmo código não vale duas vezes. */
+    totpUltimoPasso: integer('totp_ultimo_passo'),
+    /** SHA-256 dos códigos de recuperação ainda não usados. */
+    totpRecuperacao: text('totp_recuperacao')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
     criadoEm: criadoEm(),
   },
   (t) => [uniqueIndex('usuarios_email_uq').on(t.email)],
@@ -71,6 +94,8 @@ export const sessoes = pgTable(
     ultimoUsoEm: ts('ultimo_uso_em').notNull().defaultNow(),
     ip: text('ip'),
     userAgent: text('user_agent'),
+    /** Quando o código do app autenticador foi conferido nesta sessão. */
+    doisFatoresEm: ts('dois_fatores_em'),
     criadoEm: criadoEm(),
   },
   (t) => [uniqueIndex('sessoes_token_hash_uq').on(t.tokenHash), index('sessoes_usuario_idx').on(t.usuarioId)],
@@ -104,6 +129,8 @@ export const materias = pgTable(
     atualizadaEm: ts('atualizada_em').notNull().defaultNow(),
     autorId: uuid('autor_id').references(() => usuarios.id, { onDelete: 'set null' }),
     origem: origemMateria('origem').notNull().default('redacao'),
+    /** Só nas notas de falecimento feitas no painel: os dados que geraram o texto. */
+    falecimento: jsonb('falecimento').$type<DadosFalecimento>(),
     criadoEm: criadoEm(),
   },
   (t) => [
