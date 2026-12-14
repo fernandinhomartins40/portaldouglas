@@ -15,6 +15,7 @@
     "dev": "tsx watch --conditions=@pd/source src/index.ts",
     "start": "node dist/index.js",
     "criar-usuario": "tsx --conditions=@pd/source src/cli/criar-usuario.ts",
+    "criar-admin": "tsx --conditions=@pd/source src/cli/criar-admin.ts",
     "test": "vitest run",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"
@@ -24,10 +25,15 @@
     "@fastify/helmet": "^11.1.1",
     "@fastify/rate-limit": "^9.1.0",
     "@node-rs/argon2": "^2.2.2",
+    "@pd/blogger": "workspace:*",
     "@pd/db": "workspace:*",
     "@pd/shared": "workspace:*",
     "drizzle-orm": "0.44.7",
     "fastify": "^4.29.1",
+    "qrcode": "^1.5.4",
     "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@types/qrcode": "^1.5.6"
   }
 }

@@ -50,12 +50,22 @@ export async function abrirSessao(
   return { token, expiraEm };
 }
 
+export interface SessaoCarregada {
+  usuario: UsuarioSessao;
+  renovadaAte: Date | null;
+  sessaoId: string;
+  /** Código do app autenticador já conferido nesta sessão. */
+  doisFatoresEm: Date | null;
+  /** Login em duas etapas ativado na conta. */
+  totpAtivado: boolean;
+}
+
 /** Usuário da sessão (ou null). `renovadaAte` vem preenchido quando o cookie deve ser reenviado. */
 export async function carregarSessao(
   db: BancoDados,
   token: string,
   agora = new Date(),
-): Promise<{ usuario: UsuarioSessao; renovadaAte: Date | null } | null> {
+): Promise<SessaoCarregada | null> {
   const [linha] = await db
     .select({ sessao: sessoes, usuario: usuarios })
     .from(sessoes)
@@ -69,7 +79,13 @@ export async function carregarSessao(
     await db.update(sessoes).set({ expiraEm: renovadaAte, ultimoUsoEm: agora }).where(eq(sessoes.id, linha.sessao.id));
   }
   const { id, nome, email, papel } = linha.usuario;
-  return { usuario: { id, nome, email, papel }, renovadaAte };
+  return {
+    usuario: { id, nome, email, papel },
+    renovadaAte,
+    sessaoId: linha.sessao.id,
+    doisFatoresEm: linha.sessao.doisFatoresEm,
+    totpAtivado: !!linha.usuario.totpAtivadoEm,
+  };
 }
 
 export async function encerrarSessao(db: BancoDados, token: string): Promise<void> {

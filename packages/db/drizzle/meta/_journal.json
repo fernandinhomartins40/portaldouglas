@@ -15,6 +15,13 @@
       "when": 1797195669771,
       "tag": "0001_anuncios",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797277599055,
+      "tag": "0002_redacao",
+      "breakpoints": true
     }
   ]
 }

@@ -9,6 +9,10 @@ export interface Config {
   origemApp: string | null;
   /** Requisições por minuto por IP. */
   limitePorMinuto: number;
+  /** Cifra o segredo do login em duas etapas. Em produção vem de CHAVE_TOTP (sem ela, o 2FA não ativa). */
+  chaveTotp: string | null;
+  /** Onde os uploads do painel são gravados (o nginx serve em /midia/). */
+  midiaDir: string;
 }
 
 export function lerConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -21,5 +25,7 @@ export function lerConfig(env: NodeJS.ProcessEnv = process.env): Config {
     cookieSeguro: (env.COOKIE_SEGURO ?? (ambiente === 'production' ? 'true' : 'false')) === 'true',
     origemApp: env.ORIGEM_APP || null,
     limitePorMinuto: Number(env.LIMITE_POR_MINUTO ?? 300),
+    chaveTotp: env.CHAVE_TOTP || (ambiente === 'production' ? null : 'chave-totp-so-para-desenvolvimento'),
+    midiaDir: env.MIDIA_DIR || 'midia',
   };
 }

@@ -15,6 +15,7 @@ import { lerConfig, type Config } from './config.js';
 import { ehErroDeBanco, ErroHttp } from './erros.js';
 import { rotasAuth } from './rotas/auth.js';
 import { rotasPublicas } from './rotas/publico.js';
+import { rotasRedacao } from './rotas/redacao.js';
 
 export { lerConfig, type Config };
 
@@ -79,5 +80,6 @@ export async function criarApp(opcoes: { db: BancoDados; config?: Config }): Pro
   });
   rotasPublicas(app, db);
   rotasAuth(app, db, config);
+  rotasRedacao(app, db, config);
   return app;
 }
