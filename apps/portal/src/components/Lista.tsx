@@ -11,12 +11,17 @@ export function PaginaLista({
   pagina,
   cursor,
   filtros,
+  cidade,
+  editoria,
 }: {
   titulo: string;
   caminho: string;
   pagina: Pagina;
   cursor?: string;
   filtros?: React.ReactNode;
+  /** Slugs da página, para os anúncios segmentados. */
+  cidade?: string;
+  editoria?: string;
 }) {
   return (
     <main id="conteudo" className="conteiner pagina-lista">
@@ -47,7 +52,7 @@ export function PaginaLista({
               {/* Uma faixa a cada 5 notícias, nunca no fim da lista. */}
               {i % 5 === 4 && i < pagina.itens.length - 1 && (
                 <li>
-                  <Publicidade formato="faixa" espaco={(i + 1) / 5 - 1} />
+                  <Publicidade formato="faixa" espaco={(i + 1) / 5 - 1} cidade={cidade} editoria={editoria} />
                 </li>
               )}
               </Fragment>
@@ -67,7 +72,7 @@ export function PaginaLista({
           )}
         </nav>
       </div>
-      <Publicidade formato="300" />
+      <Publicidade formato="300" cidade={cidade} editoria={editoria} />
     </main>
   );
 }

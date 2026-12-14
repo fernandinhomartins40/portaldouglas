@@ -1,3 +1,4 @@
+import { eq } from 'drizzle-orm';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -65,11 +66,12 @@ beforeAll(async () => {
   const [e, l] = await t.db
     .insert(schema.usuarios)
     .values([
-      { nome: 'Editora', email: 'editora@exemplo.com', papel: 'editor' },
+      { nome: 'Editora', email: 'editora@exemplo.com', papel: 'editor', totpAtivadoEm: new Date() },
       { nome: 'Leitor', email: 'leitor@exemplo.com', papel: 'leitor' },
     ])
     .returning();
   editor = (await abrirSessao(t.db, e!.id, {})).token;
+  await t.db.update(schema.sessoes).set({ doisFatoresEm: new Date() }).where(eq(schema.sessoes.usuarioId, e!.id));
   leitor = (await abrirSessao(t.db, l!.id, {})).token;
 });
 afterAll(async () => {

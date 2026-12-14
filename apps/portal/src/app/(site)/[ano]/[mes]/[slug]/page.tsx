@@ -116,10 +116,10 @@ export default async function PaginaMateria({ params }: Props) {
         )}
         <OuvirMateria id={m.id} duracao={duracaoAudio(m.corpoHtml)} />
         <div className="corpo" dangerouslySetInnerHTML={{ __html: antes }} />
-        {!m.patrocinada && <Publicidade formato="faixa" />}
+        {!m.patrocinada && <Publicidade formato="faixa" cidade={m.cidade?.slug} editoria={m.editoria.slug} />}
         {meio && <div className="corpo" dangerouslySetInnerHTML={{ __html: meio }} />}
         {/* Segunda faixa só em texto longo, sempre entre parágrafos. */}
-        {!m.patrocinada && fim && <Publicidade formato="faixa" espaco={1} />}
+        {!m.patrocinada && fim && <Publicidade formato="faixa" espaco={1} cidade={m.cidade?.slug} editoria={m.editoria.slug} />}
         {fim && <div className="corpo" dangerouslySetInnerHTML={{ __html: fim }} />}
         {m.tags.length > 0 && (
           <ul className="tags" aria-label="Assuntos">

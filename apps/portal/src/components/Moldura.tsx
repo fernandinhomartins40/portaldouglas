@@ -51,30 +51,76 @@ export function Rodape() {
   );
 }
 
-function Banner({ anuncio: a }: { anuncio: Anuncio }) {
+/** Campos que a API manda além do contrato antigo (segmentação e WhatsApp). */
+export type AnuncioAlvo = Anuncio & { whatsapp?: string | null; cidades?: string[]; editorias?: string[] };
+
+/** Vazio = todas; com alvo, só aparece em página daquela cidade/editoria. */
+const servePara = (alvos: string[] | undefined, valor: string | undefined) => !alvos?.length || (!!valor && alvos.includes(valor));
+
+function Banner({ anuncio: a }: { anuncio: AnuncioAlvo }) {
+  const base = `/api/public/anuncios/${encodeURIComponent(a.slug)}`;
   const imagem = <img src={a.imagemUrl} alt={a.texto} width={a.largura} height={a.altura} loading="lazy" decoding="async" />;
-  return a.link ? (
-    <a href={a.link} rel="sponsored">
-      {imagem}
-    </a>
-  ) : (
-    imagem
+  return (
+    <>
+      {a.link || a.whatsapp ? (
+        // O clique passa pela API (conta e redireciona para o link ou wa.me).
+        <a href={`${base}/clique`} rel="sponsored noopener" target={a.whatsapp || a.link?.startsWith('http') ? '_blank' : undefined}>
+          {imagem}
+        </a>
+      ) : (
+        imagem
+      )}
+      {/* Visualização contada pelo navegador, sem atrasar a página: pixel preguiçoso, só quando o anúncio chega perto da tela. */}
+      <img src={`${base}/visto`} alt="" aria-hidden="true" width={1} height={1} loading="lazy" decoding="async" style={{ position: 'absolute', width: 1, height: 1, opacity: 0, pointerEvents: 'none' }} />
+    </>
   );
 }
 
 const minutoAtual = () => Math.floor(Date.now() / 60_000);
 
+/** Os anúncios de um espaço: um anunciante diferente por espaço, rodízio por minuto, artes do mesmo anunciante alternando. */
+export function escolherAnuncios(
+  todos: AnuncioAlvo[],
+  o: { posicao: Anuncio['posicao']; quantos: number; espaco: number; minuto: number; cidade?: string | undefined; editoria?: string | undefined },
+): AnuncioAlvo[] {
+  const lista = todos.filter((a) => a.posicao === o.posicao && servePara(a.cidades, o.cidade) && servePara(a.editorias, o.editoria));
+  const porAnunciante = [...Map.groupBy(lista, (a) => a.anunciante).values()];
+  const quantos = Math.min(o.quantos, porAnunciante.length);
+  return Array.from({ length: quantos }, (_, i) => {
+    const volta = o.minuto + o.espaco * quantos + i;
+    const artes = porAnunciante[volta % porAnunciante.length]!;
+    // Cada volta completa pelos anunciantes troca a arte da vez.
+    return artes[Math.floor(volta / porAnunciante.length) % artes.length]!;
+  });
+}
+
 /**
  * Um espaço de anúncio. `espaco` numera os espaços do mesmo formato na página (0, 1, 2...): cada um mostra
- * um anunciante diferente, e o rodízio por minuto faz todos aparecerem o mesmo tempo. Sem anúncio, oferece o espaço.
+ * um anunciante diferente, e o rodízio por minuto faz todos aparecerem o mesmo tempo. Anunciante com mais de uma
+ * arte no formato alterna as artes. `cidade` e `editoria` (slugs) são da página, quando houver: anúncio segmentado
+ * só aparece nelas. Sem anúncio, oferece o espaço.
  */
-export async function Publicidade({ formato, espaco = 0 }: { formato: '300' | 'faixa'; espaco?: number }) {
-  const posicao = formato === 'faixa' ? 'faixa' : 'lateral';
-  const lista = (await dados.anuncios()).filter((a) => a.posicao === posicao);
-  const quantos = Math.min(formato === 'faixa' ? 1 : 2, lista.length);
-  const vez = Array.from({ length: quantos }, (_, i) => lista[(minutoAtual() + espaco * quantos + i) % lista.length]!);
+export async function Publicidade({
+  formato,
+  espaco = 0,
+  cidade,
+  editoria,
+}: {
+  formato: '300' | 'faixa';
+  espaco?: number;
+  cidade?: string;
+  editoria?: string;
+}) {
+  const vez = escolherAnuncios(await dados.anuncios(), {
+    posicao: formato === 'faixa' ? 'faixa' : 'lateral',
+    quantos: formato === 'faixa' ? 1 : 2,
+    espaco,
+    minuto: minutoAtual(),
+    cidade,
+    editoria,
+  });
   return (
-    <aside className="publi" aria-label="Publicidade">
+    <aside className="publi" aria-label="Publicidade" style={{ position: 'relative' }}>
       <p className="publi-rotulo">Publicidade</p>
       {vez.length > 0 ? (
         <div className="publi-banners">

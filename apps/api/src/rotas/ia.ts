@@ -15,6 +15,7 @@ import { ErroIa, falar, lerConfigIa, LIMITE_TEXTO, montarMateria, textoParaOuvir
 import { NOME_COOKIE_SESSAO, type Papel } from '@pd/shared';
 import { ErroHttp, validar } from '../erros.js';
 import { carregarSessao } from '../sessoes.js';
+import { etapaPendente } from './auth.js';
 
 const PAPEIS_REDACAO: readonly Papel[] = ['dono', 'editor'];
 /** Por IP, além do limite geral: cada chamada custa crédito no gateway. */
@@ -30,6 +31,8 @@ async function exigirRedacao(db: BancoDados, req: FastifyRequest): Promise<void>
   const token = req.cookies[NOME_COOKIE_SESSAO];
   const sessao = token ? await carregarSessao(db, token) : null;
   if (!sessao) throw new ErroHttp('nao_autenticado');
+  // Mesma regra do painel: editor e dono só passam com o código do app autenticador confirmado.
+  if (etapaPendente(sessao)) throw new ErroHttp('sem_permissao', 'Confirme o código do app autenticador para continuar.');
   if (!PAPEIS_REDACAO.includes(sessao.usuario.papel)) throw new ErroHttp('sem_permissao');
 }
 

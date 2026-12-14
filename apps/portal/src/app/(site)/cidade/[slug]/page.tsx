@@ -25,5 +25,5 @@ export default async function Cidade({ params, searchParams }: Props) {
   if (!cid) notFound();
   const cursor = textoCursor((await searchParams).cursor);
   const pagina = await dados.materias({ cidade: slug, cursor });
-  return <PaginaLista titulo={`Notícias de ${cid.nome}`} caminho={`/cidade/${slug}`} pagina={pagina} cursor={cursor} />;
+  return <PaginaLista titulo={`Notícias de ${cid.nome}`} caminho={`/cidade/${slug}`} pagina={pagina} cursor={cursor} cidade={slug} />;
 }

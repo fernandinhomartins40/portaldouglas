@@ -6,7 +6,6 @@ import {
   ConsultaHome,
   ConsultaMaterias,
   ParamsMateria,
-  type Anuncio,
   type Cidade,
   type Home,
   type ListaMaterias,
@@ -15,7 +14,7 @@ import {
 } from '@pd/shared';
 import { ErroHttp, validar } from '../erros.js';
 
-const { anuncios, materias, cidades, editorias, usuarios } = schema;
+const { materias, cidades, editorias, usuarios } = schema;
 
 const HORA = 60 * 60_000;
 export const JANELA_PLANTAO_MS = 6 * HORA;
@@ -229,22 +228,7 @@ export function rotasPublicas(app: FastifyInstance, db: BancoDados): void {
     db.select({ slug: cidades.slug, nome: cidades.nome, uf: cidades.uf }).from(cidades).orderBy(asc(cidades.id)),
   );
 
-  app.get('/api/public/anuncios', async (): Promise<Anuncio[]> =>
-    db
-      .select({
-        slug: anuncios.slug,
-        anunciante: anuncios.anunciante,
-        texto: anuncios.texto,
-        imagemUrl: anuncios.imagemUrl,
-        largura: anuncios.largura,
-        altura: anuncios.altura,
-        link: anuncios.link,
-        posicao: anuncios.posicao,
-      })
-      .from(anuncios)
-      .where(eq(anuncios.ativo, true))
-      .orderBy(asc(anuncios.ordem), asc(anuncios.id)),
-  );
+  // /api/public/anuncios: rotas/anuncios-publico.ts
 
   app.get('/api/public/editorias', async () =>
     db.select({ slug: editorias.slug, nome: editorias.nome, ordem: editorias.ordem }).from(editorias).orderBy(asc(editorias.ordem)),

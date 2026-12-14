@@ -31,10 +31,12 @@
     "@pd/shared": "workspace:*",
     "drizzle-orm": "0.44.7",
     "fastify": "^4.29.1",
-    "qrcode": "^1.5.4",
+    "pdfkit": "0.17.2",
+    "qrcode": "1.5.4",
     "zod": "3.25.76"
   },
   "devDependencies": {
+    "@types/pdfkit": "^0.17.7",
     "@types/qrcode": "^1.5.6"
   }
 }

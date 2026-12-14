@@ -180,7 +180,7 @@ function PorCidade({ blocos, jaNaPagina }: { blocos: DadosHome['porCidade']; jaN
           </div>
         </section>
         {/* Uma faixa a cada duas cidades: o leitor encontra o anúncio enquanto rola. */}
-        {i % 2 === 1 && <Publicidade formato="faixa" espaco={1 + (i - 1) / 2} />}
+        {i % 2 === 1 && <Publicidade formato="faixa" espaco={1 + (i - 1) / 2} cidade={cidade.slug} />}
         </Fragment>
       ))}
       {outras.length > 0 && (
@@ -274,13 +274,13 @@ export function PaginaHome({ home, cidade }: { home: DadosHome; cidade: Ref | nu
           <Destaques manchete={home.manchete} destaques={home.destaques} />
           <aside className="area-lateral" aria-label="Falecimentos e publicidade">
             <Falecimentos itens={home.falecimentos} />
-            <Publicidade formato="300" />
+            <Publicidade formato="300" cidade={cidade?.slug} />
           </aside>
         </div>
-        <Publicidade formato="faixa" />
+        <Publicidade formato="faixa" cidade={cidade?.slug} />
         {home.porCidade.length > 0 && <PorCidade blocos={home.porCidade} jaNaPagina={jaNaPagina} />}
         <Ofertas />
-        <Publicidade formato="faixa" espaco={5} />
+        <Publicidade formato="faixa" espaco={5} cidade={cidade?.slug} />
         <ChamadaApp />
         <Concursos />
       </main>

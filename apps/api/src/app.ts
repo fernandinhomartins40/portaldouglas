@@ -13,6 +13,8 @@ import type { BancoDados } from '@pd/db';
 import { erroApi, HEADER_CSRF } from '@pd/shared';
 import { lerConfig, type Config } from './config.js';
 import { ehErroDeBanco, ErroHttp } from './erros.js';
+import type { ClienteAsaas } from './rotas/anuncios-asaas.js';
+import { rotasAnuncios } from './rotas/anuncios.js';
 import { rotasAuth } from './rotas/auth.js';
 import { rotasIa } from './rotas/ia.js';
 import { rotasPublicas } from './rotas/publico.js';
@@ -22,7 +24,7 @@ export { lerConfig, type Config };
 
 const METODOS_SEGUROS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-export async function criarApp(opcoes: { db: BancoDados; config?: Config }): Promise<FastifyInstance> {
+export async function criarApp(opcoes: { db: BancoDados; config?: Config; asaas?: ClienteAsaas }): Promise<FastifyInstance> {
   const config = opcoes.config ?? lerConfig();
   const { db } = opcoes;
   const app = Fastify({
@@ -52,6 +54,8 @@ export async function criarApp(opcoes: { db: BancoDados; config?: Config }): Pro
   // Anti-CSRF: além do SameSite=Strict, toda mutação precisa do cabeçalho e de origem conhecida.
   app.addHook('onRequest', async (req) => {
     if (METODOS_SEGUROS.has(req.method)) return;
+    // Webhooks vêm de servidor (sem cookie) e se autenticam pelo token do cabeçalho.
+    if (req.url.startsWith('/api/webhooks/')) return;
     if (req.headers[HEADER_CSRF] !== '1') throw new ErroHttp('csrf');
     const origem = req.headers.origin;
     if (config.origemApp && origem && origem !== config.origemApp) throw new ErroHttp('csrf');
@@ -83,5 +87,6 @@ export async function criarApp(opcoes: { db: BancoDados; config?: Config }): Pro
   rotasAuth(app, db, config);
   rotasIa(app, db);
   rotasRedacao(app, db, config);
+  rotasAnuncios(app, db, config, { asaas: opcoes.asaas });
   return app;
 }

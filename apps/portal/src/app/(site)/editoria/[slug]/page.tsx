@@ -26,5 +26,5 @@ export default async function Editoria({ params, searchParams }: Props) {
   if (!ed) notFound();
   const cursor = textoCursor((await searchParams).cursor);
   const pagina = await dados.materias({ editoria: slug, cursor });
-  return <PaginaLista titulo={ed.nome} caminho={`/editoria/${slug}`} pagina={pagina} cursor={cursor} />;
+  return <PaginaLista titulo={ed.nome} caminho={`/editoria/${slug}`} pagina={pagina} cursor={cursor} editoria={slug} />;
 }
