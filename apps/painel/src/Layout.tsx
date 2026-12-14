@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { temPermissao } from '@pd/shared';
 import { useSair, useSessao } from './Sessao';
@@ -53,7 +53,11 @@ export function Layout() {
         </nav>
       </header>
       <main className="conteudo">
-        {redacao || anuncios ? <Outlet /> : <p className="vazio">Sua conta ainda não tem acesso a nada no painel.</p>}
+        {redacao || anuncios ? (
+          <Suspense fallback={<p className="carregando">Carregando…</p>}>
+            <Outlet />
+          </Suspense>
+        ) : <p className="vazio">Sua conta ainda não tem acesso a nada no painel.</p>}
       </main>
     </div>
   );

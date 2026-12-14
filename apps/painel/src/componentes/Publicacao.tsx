@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useParams } from 'react-router';
-import { api, ErroApi } from '../api';
+import { api, type ErroApi } from '../api';
 import type { Acao, Materia } from '../tipos';
 import { deCampoData, formatarData, paraCampoData, ROTULO_STATUS } from '../util';
 
@@ -32,11 +32,11 @@ export function useMateria(base: string, rota: string) {
   const aoGravar = (m: Materia, texto: string) => {
     qc.setQueryData(['materia', m.id], m);
     void qc.invalidateQueries({ queryKey: ['materias'] });
+    setAviso(texto);
     if (!id) navegar(`${rota}/${m.id}`, { replace: true, state: { aviso: texto } });
-    else setAviso(texto);
   };
   const gravar = useMutation({
-    mutationFn: (corpo: object & Envio) => api<Materia>(id ? `${base}/${id}` : base, { method: id ? 'PUT' : 'POST', body: JSON.stringify(corpo) }),
+    mutationFn: (corpo: Record<string, unknown> & Envio) => api<Materia>(id ? `${base}/${id}` : base, { method: id ? 'PUT' : 'POST', body: JSON.stringify(corpo) }),
     onMutate: () => setAviso(''),
     onSuccess: (m, corpo) => aoGravar(m, corpo.acao === 'agendar' ? `Matéria agendada para ${formatarData(m.publicadaEm)}.` : AVISO[corpo.acao]),
   });
